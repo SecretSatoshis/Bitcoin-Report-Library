@@ -79,10 +79,10 @@
       "status": "ok"
     },
     "IBIT": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-11-26",
-      "last_snapshot_date": "2026-11-25",
+      "last_issuer_date": "2026-11-27",
+      "last_snapshot_date": "2026-11-27",
       "status": "ok"
     },
     "MSBT": {
@@ -96,7 +96,7 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-11-29T00:26:18+00:00",
+  "generated_at_utc": "2026-11-29T07:51:21+00:00",
   "other_errors": {},
   "report_date": "2026-11-28",
   "schema_version": 1,
