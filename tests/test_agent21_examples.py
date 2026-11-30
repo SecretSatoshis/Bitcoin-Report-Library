@@ -117,6 +117,10 @@ class OutlookFactsTests(unittest.TestCase):
         self.assertEqual(facts["nearest_resistance"], {"price": 95.0, "name": "Old High"})
         self.assertEqual(facts["nearest_support"], {"price": 74.0, "name": "2024 Prior ATH"})
 
+    def test_a_close_on_support_keeps_that_reference(self):
+        self.data.loc[REPORT_DATE, "price_close"] = 74.0
+        self.assertEqual(self.facts()["nearest_support"], {"price": 74.0, "name": "2024 Prior ATH"})
+
     def test_year_figures(self):
         facts = self.facts()
         self.assertEqual(facts["previous_year_close"], 87.0)

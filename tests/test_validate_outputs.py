@@ -29,7 +29,7 @@ class OutputValidationTests(unittest.TestCase):
             table = PRICE_OUTLOOK_LEVELS.assign(outlook_year=PRICE_OUTLOOK_YEAR)
             rules = {"price_outlook.csv": RowBounds(1, 100)}
             table.to_csv(directory / "price_outlook.csv", index=False)
-            self.assertEqual(validate_outputs(directory, "2026-10-18", rules=rules), [])
+            self.assertEqual(validate_outputs(directory, "2026-11-29", rules=rules), [])
             index = table.index[table.type.eq("support")][0]
             for value in ["", "2026-02-30", "2026-12-01", "2026-6-30"]:
                 with self.subTest(value=value):
@@ -37,7 +37,7 @@ class OutputValidationTests(unittest.TestCase):
                     invalid.loc[index, "start_date"] = value
                     invalid.to_csv(directory / "price_outlook.csv", index=False)
                     self.assertTrue(any("start dates" in error for error in
-                        validate_outputs(directory, "2026-10-18", rules=rules)))
+                        validate_outputs(directory, "2026-11-29", rules=rules)))
 
     def _performance_frame(self):
         rows = [

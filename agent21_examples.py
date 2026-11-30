@@ -97,7 +97,7 @@ def _level_name(label: str) -> str:
 
 def _nearest(levels: pd.DataFrame, kind: str, close: float, side: str):
     rows = levels[levels["type"] == kind]
-    rows = rows[rows["price"] < close] if side == "below" else rows[rows["price"] > close]
+    rows = rows[rows["price"] <= close] if side == "below" else rows[rows["price"] >= close]
     if rows.empty:
         return None
     row = rows.loc[rows["price"].idxmax() if side == "below" else rows["price"].idxmin()]
