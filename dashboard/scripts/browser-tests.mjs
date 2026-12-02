@@ -349,7 +349,10 @@ try {
     const target = await frame.evaluate(() => {
       const a = SecretSatoshisChart, p = a.payload;
       const current = p.x.indexOf(a.readingPoint);
-      const time = p.x[Math.max(1, Math.floor(current * (p.axisKind === "days" ? 0.5 : 0.97)))];
+      const targetIndex = p.axisKind === "days" && current <= 1
+        ? Math.min(p.x.length - 1, 5)
+        : Math.max(1, Math.floor(current * (p.axisKind === "days" ? 0.5 : 0.97)));
+      const time = p.x[targetIndex];
       return {time, x: a.view.charts[0].timeScale().timeToCoordinate(time), y: 120};
     });
     await frame.locator(".chart-pane").hover({position: {x: target.x, y: target.y}});
