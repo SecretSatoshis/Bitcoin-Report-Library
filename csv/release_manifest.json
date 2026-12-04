@@ -5,12 +5,12 @@
       "size_bytes": 19129
     },
     "bitcoin_candles.csv.gz": {
-      "sha256": "db37941e118550f1fc13367570f759f1785a192abb100ccc0ee6e46403ffde52",
+      "sha256": "473e160aa3ac58cd9e6761a607fab834d8cb1f18bb941929fd6c572ea9b705c9",
       "size_bytes": 136673
     },
     "correlation_matrix.csv": {
-      "sha256": "625de701329d08d93444750a521091c7665b21d97c1c0d3b166189e61e58591b",
-      "size_bytes": 14353
+      "sha256": "edd5de256a007ef11e654e105c1bdc0348de8e58f8ddede6cbc36bf26fe906ee",
+      "size_bytes": 14335
     },
     "cycle_low_data.csv": {
       "sha256": "7a4a698e78e63dec4c9d64650ac273ff2d289136a705c4be4eb42261544a66ca",
@@ -21,8 +21,8 @@
       "size_bytes": 141413
     },
     "etf_daily.csv": {
-      "sha256": "170668c89d9e757be4746215b2c7988b27304946929f8a742bbe73b6e4d40052",
-      "size_bytes": 1316642
+      "sha256": "64738a46469bbe285e11b42cfdb62190ac50704ee2e286c0d71801fb7880b295",
+      "size_bytes": 1316691
     },
     "etf_filing_counts.csv": {
       "sha256": "c0a18f1f6d37a908597ece80a509282d33f92f7f13ee96c5e5b1ee1261bad684",
@@ -37,11 +37,11 @@
       "size_bytes": 25153
     },
     "etf_snapshots.csv": {
-      "sha256": "efbc9610d789a5a7c98d262d5a8072ec16b58263413bc3869ccd96ab662dec57",
+      "sha256": "b279321da4fba2ce2bbe72957ad59d313654727ef5266495125361b3d3f45557",
       "size_bytes": 76939
     },
     "etf_totals_daily.csv": {
-      "sha256": "d36b1ddd1c741ad251a7507b4db1e72253095f848bc387521c45291f6a8d95cc",
+      "sha256": "a2c2e8901153a738e2a7061453f432ddf6f1090b1ede518ff5ffaa80e2f2e3b2",
       "size_bytes": 71900
     },
     "fundamentals_table.csv": {
@@ -53,16 +53,16 @@
       "size_bytes": 123234
     },
     "master_metrics_data.csv.gz": {
-      "sha256": "4137de9a58a5d8ce6d89e80ffee422d2a6f9cd79db3080c649a044c8cf0f3c83",
-      "size_bytes": 10443979
+      "sha256": "0beedc60bb21b9e36ab9d4026c7adc4fb1192d61c488364fbdbd4fec639b4a2e",
+      "size_bytes": 10443304
     },
     "monthly_heatmap_data.csv": {
       "sha256": "d524b7df31194807c5b1fa4c0e22f48e0bdd989712f128b25bac7de4781b1c45",
       "size_bytes": 3040
     },
     "monthly_metrics_data.csv.gz": {
-      "sha256": "5f03370aaab9c8f25305a483c6829a18cd392f8128e87f9fec6fc553e49a87da",
-      "size_bytes": 377651
+      "sha256": "30b38e2867dacea563436f6c721bfdafbb2c8a7d635a7249aff6b6e0c151f2bb",
+      "size_bytes": 377427
     },
     "mtd_price_paths.csv": {
       "sha256": "b3fc0eea921504d0822f47f052a243e85c5644193fdeefb0ec03ae8adc28231e",
@@ -77,20 +77,20 @@
       "size_bytes": 808365
     },
     "performance_table.csv": {
-      "sha256": "72348c50d69aec6df2467af85e5fadfbc924cadf303ca8dab5410fbbec439ab6",
-      "size_bytes": 3681
+      "sha256": "a6bd10caa171846e151fc7d2e21ef9bbec07d76381e46029b038feec1823a6a1",
+      "size_bytes": 3671
     },
     "price_outlook.csv": {
       "sha256": "e852787090bfffb206736b6aa61a11adf8fcc279c3e805d5129e6ecdcf231af8",
       "size_bytes": 788
     },
     "relative_value_comparison.csv": {
-      "sha256": "2383a8aaff217075669e3f72a6d00f814be0891eb009e4194bffeeb1f088fb4b",
-      "size_bytes": 1049
+      "sha256": "def124a04a1e6e1ce0da5fc36dd9cf9031b4dd87e23287b1d38c1c2481ecfb6c",
+      "size_bytes": 1048
     },
     "relative_value_rank_changes.csv": {
-      "sha256": "b4bd28003b177456973fb251b108cf5e57f1756fb3bd21422de6f62252713bdf",
-      "size_bytes": 9098
+      "sha256": "297e2a9e31129d1c97ddd11f86b5000b39623092eb2fbf89b5c3e882ce9bbb40",
+      "size_bytes": 9103
     },
     "report_ohlc_summary.csv": {
       "sha256": "e64b64cd63fbdf50ded73ddb240b22f874ba4c774026718da62dd29dd70f34f0",
@@ -109,8 +109,8 @@
       "size_bytes": 469
     },
     "weekly_metrics_data.csv.gz": {
-      "sha256": "53744109e8378d525281fb1a68eaeb6f42054ef9b04c328c1d1772c49bc2b749",
-      "size_bytes": 1596975
+      "sha256": "30823e8c464147f301be803ec457dcc4b69365820805d39d4dd9a265efd09798",
+      "size_bytes": 1596871
     },
     "ytd_price_paths.csv": {
       "sha256": "5da677264cad13c4eb9edc2c683a9e954bf5eb4cd66ff20e4db3626c812462c1",
@@ -121,7 +121,7 @@
       "size_bytes": 180
     }
   },
-  "generated_at": "2026-12-04T00:36:33+00:00",
+  "generated_at": "2026-12-04T01:22:23+00:00",
   "model_parameters": {
     "metcalfe_scale": 0.00028549661285925146,
     "power_law_exponent": 5.607608618687237,
