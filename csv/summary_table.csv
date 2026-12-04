@@ -1,10 +1,10 @@
 Metric,Value,Label,Category
-Bitcoin Price USD,58944.54,,Market Data
-Bitcoin Market Cap,1185976735076,,Market Data
-Sats Per Dollar,1696.509974,,Market Data
-Bitcoin Supply,20120213.6,,On-chain Data
-Bitcoin Miner Revenue,27378974.08,,On-chain Data
-Bitcoin Transaction Volume,62036991407,,On-chain Data
-Bitcoin Supply in Profit (%),43.56343728,,Investor Sentiment
+Bitcoin Price USD,53459.87,,Market Data
+Bitcoin Market Cap,1075646556519,,Market Data
+Sats Per Dollar,1870.561975,,Market Data
+Bitcoin Supply,20120635.47,,On-chain Data
+Bitcoin Miner Revenue,23792559.15,,On-chain Data
+Bitcoin Transaction Volume,135192352007,,On-chain Data
+Bitcoin Supply in Profit (%),42.18048834,,Investor Sentiment
 Bitcoin Market Sentiment,,Hope / Fear,Investor Sentiment
 Bitcoin Valuation,,Undervalued,Investor Sentiment
