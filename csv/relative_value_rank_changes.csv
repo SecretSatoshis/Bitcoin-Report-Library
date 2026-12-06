@@ -15,8 +15,8 @@ Broadcom,daily,2026-12-05,2026-12-04,13,12,-1,available
 Tesla,daily,2026-12-05,2026-12-04,11,10,-1,available
 Micron,daily,2026-12-05,2026-12-04,19,18,-1,available
 TSMC,daily,2026-12-05,2026-12-04,8,8,0,available
-SpaceX,daily,2026-12-05,2026-12-04,10,9,-1,available
-Saudi Aramco,daily,2026-12-05,2026-12-04,9,,,missing_baseline
+SpaceX,daily,2026-12-05,2026-12-04,9,9,0,available
+Saudi Aramco,daily,2026-12-05,2026-12-04,10,,,missing_baseline
 Berkshire Hathaway Class B,daily,2026-12-05,2026-12-04,15,14,-1,available
 JPMorgan,daily,2026-12-05,2026-12-04,18,17,-1,available
 Visa,daily,2026-12-05,2026-12-04,20,19,-1,available
@@ -36,8 +36,8 @@ Broadcom,wtd,2026-12-05,2026-11-29,13,12,-1,available
 Tesla,wtd,2026-12-05,2026-11-29,11,11,0,available
 Micron,wtd,2026-12-05,2026-11-29,19,19,0,available
 TSMC,wtd,2026-12-05,2026-11-29,8,8,0,available
-SpaceX,wtd,2026-12-05,2026-11-29,10,9,-1,available
-Saudi Aramco,wtd,2026-12-05,2026-11-29,9,,,missing_baseline
+SpaceX,wtd,2026-12-05,2026-11-29,9,9,0,available
+Saudi Aramco,wtd,2026-12-05,2026-11-29,10,,,missing_baseline
 Berkshire Hathaway Class B,wtd,2026-12-05,2026-11-29,15,14,-1,available
 JPMorgan,wtd,2026-12-05,2026-11-29,18,17,-1,available
 Visa,wtd,2026-12-05,2026-11-29,20,18,-2,available
@@ -57,8 +57,8 @@ Broadcom,qtd,2026-12-05,2026-09-30,13,12,-1,available
 Tesla,qtd,2026-12-05,2026-09-30,11,15,4,available
 Micron,qtd,2026-12-05,2026-09-30,19,16,-3,available
 TSMC,qtd,2026-12-05,2026-09-30,8,8,0,available
-SpaceX,qtd,2026-12-05,2026-09-30,10,9,-1,available
-Saudi Aramco,qtd,2026-12-05,2026-09-30,9,13,4,available
+SpaceX,qtd,2026-12-05,2026-09-30,9,9,0,available
+Saudi Aramco,qtd,2026-12-05,2026-09-30,10,13,3,available
 Berkshire Hathaway Class B,qtd,2026-12-05,2026-09-30,15,18,3,available
 JPMorgan,qtd,2026-12-05,2026-09-30,18,19,1,available
 Visa,qtd,2026-12-05,2026-09-30,20,20,0,available
@@ -78,8 +78,8 @@ Broadcom,ytd,2026-12-05,2025-12-31,13,11,-2,available
 Tesla,ytd,2026-12-05,2025-12-31,11,14,3,available
 Micron,ytd,2026-12-05,2025-12-31,19,20,1,available
 TSMC,ytd,2026-12-05,2025-12-31,8,12,4,available
-SpaceX,ytd,2026-12-05,2025-12-31,10,,,missing_baseline
-Saudi Aramco,ytd,2026-12-05,2025-12-31,9,13,4,available
+SpaceX,ytd,2026-12-05,2025-12-31,9,,,missing_baseline
+Saudi Aramco,ytd,2026-12-05,2025-12-31,10,13,3,available
 Berkshire Hathaway Class B,ytd,2026-12-05,2025-12-31,15,16,1,available
 JPMorgan,ytd,2026-12-05,2025-12-31,18,17,-1,available
 Visa,ytd,2026-12-05,2025-12-31,20,18,-2,available
@@ -99,8 +99,8 @@ Broadcom,7d,2026-12-05,2026-11-28,13,12,-1,available
 Tesla,7d,2026-12-05,2026-11-28,11,11,0,available
 Micron,7d,2026-12-05,2026-11-28,19,19,0,available
 TSMC,7d,2026-12-05,2026-11-28,8,8,0,available
-SpaceX,7d,2026-12-05,2026-11-28,10,9,-1,available
-Saudi Aramco,7d,2026-12-05,2026-11-28,9,,,missing_baseline
+SpaceX,7d,2026-12-05,2026-11-28,9,9,0,available
+Saudi Aramco,7d,2026-12-05,2026-11-28,10,,,missing_baseline
 Berkshire Hathaway Class B,7d,2026-12-05,2026-11-28,15,14,-1,available
 JPMorgan,7d,2026-12-05,2026-11-28,18,17,-1,available
 Visa,7d,2026-12-05,2026-11-28,20,18,-2,available
@@ -120,8 +120,8 @@ Broadcom,30d,2026-12-05,2026-11-05,13,13,0,available
 Tesla,30d,2026-12-05,2026-11-05,11,14,3,available
 Micron,30d,2026-12-05,2026-11-05,19,19,0,available
 TSMC,30d,2026-12-05,2026-11-05,8,8,0,available
-SpaceX,30d,2026-12-05,2026-11-05,10,9,-1,available
-Saudi Aramco,30d,2026-12-05,2026-11-05,9,,,missing_baseline
+SpaceX,30d,2026-12-05,2026-11-05,9,9,0,available
+Saudi Aramco,30d,2026-12-05,2026-11-05,10,,,missing_baseline
 Berkshire Hathaway Class B,30d,2026-12-05,2026-11-05,15,15,0,available
 JPMorgan,30d,2026-12-05,2026-11-05,18,17,-1,available
 Visa,30d,2026-12-05,2026-11-05,20,18,-2,available
@@ -141,8 +141,8 @@ Broadcom,90d,2026-12-05,2026-09-06,13,11,-2,available
 Tesla,90d,2026-12-05,2026-09-06,11,15,4,available
 Micron,90d,2026-12-05,2026-09-06,19,16,-3,available
 TSMC,90d,2026-12-05,2026-09-06,8,8,0,available
-SpaceX,90d,2026-12-05,2026-09-06,10,10,0,available
-Saudi Aramco,90d,2026-12-05,2026-09-06,9,12,3,available
+SpaceX,90d,2026-12-05,2026-09-06,9,10,1,available
+Saudi Aramco,90d,2026-12-05,2026-09-06,10,12,2,available
 Berkshire Hathaway Class B,90d,2026-12-05,2026-09-06,15,18,3,available
 JPMorgan,90d,2026-12-05,2026-09-06,18,19,1,available
 Visa,90d,2026-12-05,2026-09-06,20,20,0,available
@@ -162,8 +162,8 @@ Broadcom,365d,2026-12-05,2025-12-05,13,8,-5,available
 Tesla,365d,2026-12-05,2025-12-05,11,14,3,available
 Micron,365d,2026-12-05,2025-12-05,19,20,1,available
 TSMC,365d,2026-12-05,2025-12-05,8,13,5,available
-SpaceX,365d,2026-12-05,2025-12-05,10,,,missing_baseline
-Saudi Aramco,365d,2026-12-05,2025-12-05,9,12,3,available
+SpaceX,365d,2026-12-05,2025-12-05,9,,,missing_baseline
+Saudi Aramco,365d,2026-12-05,2025-12-05,10,12,2,available
 Berkshire Hathaway Class B,365d,2026-12-05,2025-12-05,15,16,1,available
 JPMorgan,365d,2026-12-05,2025-12-05,18,17,-1,available
 Visa,365d,2026-12-05,2025-12-05,20,18,-2,available
