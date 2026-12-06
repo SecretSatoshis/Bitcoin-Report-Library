@@ -2,10 +2,12 @@
   "funds": {
     "ARKB": {
       "consecutive_stale_days": 1,
-      "errors": {},
+      "errors": {
+        "history": "HTTPError: 410 Client Error: Gone for url: https://api.secondary.21shares.com/api/product_valuation_history/ARKB"
+      },
       "last_issuer_date": "2026-12-03",
       "last_snapshot_date": "2026-12-03",
-      "status": "ok"
+      "status": "error"
     },
     "BITB": {
       "consecutive_stale_days": 8,
@@ -96,9 +98,9 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-05T08:15:46+00:00",
+  "generated_at_utc": "2026-12-06T00:26:39+00:00",
   "other_errors": {},
-  "report_date": "2026-12-04",
+  "report_date": "2026-12-05",
   "schema_version": 1,
   "top5_stale": [
     {
