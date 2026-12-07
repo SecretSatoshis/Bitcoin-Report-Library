@@ -1,10 +1,10 @@
 {
   "funds": {
     "ARKB": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-03",
-      "last_snapshot_date": "2026-12-03",
+      "last_issuer_date": "2026-12-04",
+      "last_snapshot_date": "2026-12-04",
       "status": "ok"
     },
     "BITB": {
@@ -96,7 +96,7 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-07T00:26:30+00:00",
+  "generated_at_utc": "2026-12-07T08:47:12+00:00",
   "other_errors": {},
   "report_date": "2026-12-06",
   "schema_version": 1,
