@@ -5,12 +5,12 @@
       "size_bytes": 19129
     },
     "bitcoin_candles.csv.gz": {
-      "sha256": "4e4f19841a51f6122e5fa0014b9fb9d90f7d7c7fdfd2bf73631f744b5ba58d8d",
+      "sha256": "7ddfab3d33ceb4c06ebb29c43d888f83429f831bca37875c2b9173bc0b399b4b",
       "size_bytes": 136772
     },
     "correlation_matrix.csv": {
-      "sha256": "881df03a78cc5f004bac1418fc7c835b4e3d9dd8d1b4fb5e9d995d25c497d857",
-      "size_bytes": 14343
+      "sha256": "71cf0f480826e6935230580f926aa386a1c15a908aa2307b0376d55fbf3c1775",
+      "size_bytes": 14357
     },
     "cycle_low_data.csv": {
       "sha256": "2d75aa7dd44cf4da1bec870dd3af22a7aaa52eecd1fa1714495104bdbbe700b3",
@@ -21,8 +21,8 @@
       "size_bytes": 141549
     },
     "etf_daily.csv": {
-      "sha256": "67b81e1c53f2d79697511284730fa12311d1a2e5b9e37b705bbe8d42ce355a35",
-      "size_bytes": 1320354
+      "sha256": "a559ccd09fadea2abb909fc6eba210b46053f593f9661cb325c1dc6705d6d9f8",
+      "size_bytes": 1320504
     },
     "etf_filing_counts.csv": {
       "sha256": "c0a18f1f6d37a908597ece80a509282d33f92f7f13ee96c5e5b1ee1261bad684",
@@ -37,12 +37,12 @@
       "size_bytes": 25198
     },
     "etf_snapshots.csv": {
-      "sha256": "b19e8307f867a93b623e4404bc37b7150ec9eed0c09665721334b1ee23248cdd",
-      "size_bytes": 80013
+      "sha256": "e8077dc770b4b8b0013372567a7c6b5045699e2ba1358d1bd72d9dcc199e1298",
+      "size_bytes": 80607
     },
     "etf_totals_daily.csv": {
-      "sha256": "708ca890be857bf81dec7d5f7242efb67c4a719d5f34be3f4125428d42f9eae3",
-      "size_bytes": 72072
+      "sha256": "467c4e4654205b1f0511ceca9dd6d352c9accd7cb335dec5c8a44adc97ae78eb",
+      "size_bytes": 72035
     },
     "fundamentals_table.csv": {
       "sha256": "4943bd62813897783d11dce497733d37b121b985362997e63588b3cef8588a9f",
@@ -53,16 +53,16 @@
       "size_bytes": 123334
     },
     "master_metrics_data.csv.gz": {
-      "sha256": "7d7dd0996b94db8772c2029a1075bdd5dd29c1a99beac3fbc2715f8f8b686ec1",
-      "size_bytes": 10451475
+      "sha256": "8e3c6e5e28eaf8e4b933e3cf0af324e193a4f1f8b7add84ff9fa64e407238695",
+      "size_bytes": 10452116
     },
     "monthly_heatmap_data.csv": {
       "sha256": "f907dc9660cef091ddaeadb163c6dd0b3056b4c37c3c8b7b8d50d765a3f3ffc8",
       "size_bytes": 3040
     },
     "monthly_metrics_data.csv.gz": {
-      "sha256": "78a46ec4ab17c3fb84cdc44ea6e85318dd305db00821bea2e7cacc3dc6b010ea",
-      "size_bytes": 377532
+      "sha256": "2f3c96eebf50fc78444192548606cc5861aa0aef087c8cb76eb77f17b820d83d",
+      "size_bytes": 377551
     },
     "mtd_price_paths.csv": {
       "sha256": "7b8c0917a67245ebe3ce185a6b8a30c1c794ad867a9d682214f8a1bc99bc527a",
@@ -77,15 +77,15 @@
       "size_bytes": 808976
     },
     "performance_table.csv": {
-      "sha256": "98de52e50b7067628bba282c7639ad4fdf834bbcefbdbeadd23236e83368ad59",
-      "size_bytes": 3716
+      "sha256": "d7b35c4e110c481c4ada021f23592f3a7a3c9c706de79679498a5e0168684bc4",
+      "size_bytes": 3711
     },
     "price_outlook.csv": {
       "sha256": "e852787090bfffb206736b6aa61a11adf8fcc279c3e805d5129e6ecdcf231af8",
       "size_bytes": 788
     },
     "relative_value_comparison.csv": {
-      "sha256": "6b613c2942392cecd084200b8fd2a3f95809711ca473d51916d07b79013d0b7c",
+      "sha256": "baee81b739b45ab7094fcac57cd2fe42bf96f6a6caecc7ea242f56f218095583",
       "size_bytes": 1048
     },
     "relative_value_rank_changes.csv": {
@@ -109,8 +109,8 @@
       "size_bytes": 468
     },
     "weekly_metrics_data.csv.gz": {
-      "sha256": "ed4878f5feeac9a7272be7a5cddbbe1e046e579006e37f9cd781c99d7434a02d",
-      "size_bytes": 1599068
+      "sha256": "1c1868d5c62b27221e39cc16198325d8b583d77274d26ae6cf745cd24102da19",
+      "size_bytes": 1599294
     },
     "ytd_price_paths.csv": {
       "sha256": "82977145d8cbb163f59d0d4868e8f3337ed3206a5182077864694933549038cf",
@@ -121,7 +121,7 @@
       "size_bytes": 180
     }
   },
-  "generated_at": "2026-12-08T00:26:47+00:00",
+  "generated_at": "2026-12-08T11:09:53+00:00",
   "model_parameters": {
     "metcalfe_scale": 0.0002854930159799961,
     "power_law_exponent": 5.605999037060019,
