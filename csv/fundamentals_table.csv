@@ -1,21 +1,21 @@
 Section,Metric,Current Value,7 Days Ago,7 Day Change (%),Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday,52W Low,52W High
-Network Performance,Total Address Count,"57,159,049","57,205,211",-0.08069544573,"57,159,049",,,,,,,"54,918,477","57,242,676"
-Network Performance,Addresses ≥ 10k Sats,"38,906,563","38,977,108",-0.1809908524,"38,906,563",,,,,,,"37,903,563","39,186,262"
-Network Performance,Active Addresses / Block (24h Avg),"8,798","8,896",-1.098730258,"8,798",,,,,,,"4,300","10,486"
-Network Performance,Supply Held 1+ Year %,65.75%,68.33%,-3.766704698,65.75%,,,,,,,58.37%,68.51%
-Network Performance,Transaction Count,"425,766","366,486",16.17524271,"425,766",,,,,,,"289,144","963,618"
-Network Performance,Transaction Volume,"$77,026,921,668","$63,425,454,589",21.44480819,"$77,026,921,668",,,,,,,"$27,382,450,833","$136,693,513,804"
-Network Performance,Transaction Fee USD,"$187,588","$193,628",-3.119081098,"$187,588",,,,,,,"$108,207","$577,018"
-Network Security,Hash Rate,930.40 EH/s,915.98 EH/s,1.574803145,930.40 EH/s,,,,,,,732.41 EH/s,"1,245.10 EH/s"
-Network Security,Network Difficulty,145.09T,145.09T,0,145.09T,,,,,,,124.93T,149.30T
-Network Security,Miner Revenue,"$19,294,680","$23,742,342",-18.73303863,"$19,294,680",,,,,,,"$19,204,416","$47,493,767"
-Network Security,Fee % Of Reward,0.97%,0.82%,19.13455461,0.97%,,,,,,,0.30%,2.39%
-Network Economics,Bitcoin Supply,"20,122,317","20,119,320",0.01489543395,"20,122,317",,,,,,,"19,959,314","20,122,317"
-Network Economics,% Supply Issued,95.82%,95.81%,0.01489546328,95.82%,,,,,,,95.04%,95.82%
-Network Economics,Bitcoin Mined Per Day,403,397,1.57480315,403,,,,,,,306,616
-Network Economics,Annual Inflation Rate,0.82%,0.82%,-0.01224522293,0.82%,,,,,,,0.82%,0.82%
-Network Economics,Velocity,23.44,18.74,25.11042521,23.44,,,,,,,12.89,26.14
-Network Valuation,Market Cap,"$962,360,864,088","$1,196,134,004,735",-19.54405942,"$962,360,864,088",,,,,,,"$860,783,803,308","$1,939,432,258,501"
-Network Valuation,Bitcoin Price,"$47,826","$59,452",-19.55604192,"$47,826",,,,,,,"$42,779","$97,089"
-Network Valuation,Realized Price,"$51,713","$52,896",-2.236545122,"$51,713",,,,,,,"$51,713","$56,371"
-Network Valuation,Thermocap Price,"$5,012","$5,005",0.1416618243,"$5,012",,,,,,,"$4,445","$5,012"
+Network Performance,Total Address Count,"57,150,112","57,202,502",-0.09158690296,"57,159,049","57,150,112",,,,,,"54,918,477","57,242,676"
+Network Performance,Addresses ≥ 10k Sats,"38,901,635","38,956,190",-0.1400419292,"38,906,563","38,901,635",,,,,,"37,903,563","39,186,262"
+Network Performance,Active Addresses / Block (24h Avg),"7,847","8,819",-11.02157337,"8,798","7,847",,,,,,"4,300","10,486"
+Network Performance,Supply Held 1+ Year %,65.71%,68.26%,-3.743919065,65.75%,65.71%,,,,,,58.37%,68.51%
+Network Performance,Transaction Count,"486,655","515,720",-5.63581013,"425,766","486,655",,,,,,"289,144","963,618"
+Network Performance,Transaction Volume,"$58,518,572,253","$62,632,388,622",-6.568193325,"$77,026,921,668","$58,518,572,253",,,,,,"$27,382,450,833","$136,693,513,804"
+Network Performance,Transaction Fee USD,"$150,703","$214,535",-29.75362613,"$187,588","$150,703",,,,,,"$108,207","$577,018"
+Network Security,Hash Rate,"1,002.53 EH/s","1,016.95 EH/s",-1.418439663,930.40 EH/s,"1,002.53 EH/s",,,,,,732.41 EH/s,"1,245.10 EH/s"
+Network Security,Network Difficulty,145.09T,145.09T,0,145.09T,145.09T,,,,,,124.93T,149.30T
+Network Security,Miner Revenue,"$19,942,042","$26,655,659",-25.18645903,"$19,294,680","$19,942,042",,,,,,"$19,204,416","$47,493,767"
+Network Security,Fee % Of Reward,0.75%,0.80%,-6.202243333,0.97%,0.75%,,,,,,0.30%,2.39%
+Network Economics,Bitcoin Supply,"20,122,735","20,119,757",0.01480191808,"20,122,317","20,122,735",,,,,,"19,959,717","20,122,735"
+Network Economics,% Supply Issued,95.82%,95.81%,0.01480194293,95.82%,95.82%,,,,,,95.05%,95.82%
+Network Economics,Bitcoin Mined Per Day,419,438,-4.285714286,403,419,,,,,,306,616
+Network Economics,Annual Inflation Rate,0.82%,0.82%,-0.0244977952,0.82%,0.82%,,,,,,0.82%,0.82%
+Network Economics,Velocity,23.65,18.65,26.79399441,23.44,23.65,,,,,,12.89,26.14
+Network Valuation,Market Cap,"$953,310,567,862","$1,200,884,133,957",-20.61594113,"$962,360,864,088","$953,310,567,862",,,,,,"$860,783,803,308","$1,939,432,258,501"
+Network Valuation,Bitcoin Price,"$47,375","$59,687",-20.62768977,"$47,826","$47,375",,,,,,"$42,779","$97,089"
+Network Valuation,Realized Price,"$51,531","$52,853",-2.50174163,"$51,713","$51,531",,,,,,"$51,531","$56,371"
+Network Valuation,Thermocap Price,"$5,012","$5,006",0.135049002,"$5,012","$5,012",,,,,,"$4,447","$5,012"

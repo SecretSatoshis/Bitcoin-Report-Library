@@ -1,14 +1,14 @@
 {
   "funds": {
     "ARKB": {
-      "consecutive_stale_days": 0,
+      "consecutive_stale_days": 1,
       "errors": {},
       "last_issuer_date": "2026-12-07",
       "last_snapshot_date": "2026-12-07",
       "status": "ok"
     },
     "BITB": {
-      "consecutive_stale_days": 9,
+      "consecutive_stale_days": 10,
       "errors": {
         "current": "ValueError: page data has no 'walletBalances'",
         "nav_history": "ValueError: page data has no 'navMarketPrice'"
@@ -18,7 +18,7 @@
       "status": "error"
     },
     "BRRR": {
-      "consecutive_stale_days": 0,
+      "consecutive_stale_days": 1,
       "errors": {},
       "last_issuer_date": "2026-12-07",
       "last_snapshot_date": "2026-12-07",
@@ -27,21 +27,19 @@
     "BTC": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-04",
-      "last_snapshot_date": "2026-12-07",
+      "last_issuer_date": "2026-12-07",
+      "last_snapshot_date": "2026-12-08",
       "status": "ok"
     },
     "BTCO": {
-      "consecutive_stale_days": 2,
-      "errors": {
-        "current": "ValueError: BTCO: holdings and prices are dated differently"
-      },
-      "last_issuer_date": "2026-12-03",
-      "last_snapshot_date": "2026-12-03",
-      "status": "error"
+      "consecutive_stale_days": 1,
+      "errors": {},
+      "last_issuer_date": "2026-12-07",
+      "last_snapshot_date": "2026-12-07",
+      "status": "ok"
     },
     "BTCW": {
-      "consecutive_stale_days": 48,
+      "consecutive_stale_days": 49,
       "errors": {
         "current": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw",
         "history": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw"
@@ -51,14 +49,14 @@
       "status": "error"
     },
     "EZBC": {
-      "consecutive_stale_days": 0,
+      "consecutive_stale_days": 1,
       "errors": {},
       "last_issuer_date": "2026-12-07",
       "last_snapshot_date": "2026-12-07",
       "status": "ok"
     },
     "FBTC": {
-      "consecutive_stale_days": 48,
+      "consecutive_stale_days": 49,
       "errors": {},
       "last_issuer_date": "2026-09-30",
       "last_snapshot_date": "2026-09-30",
@@ -67,26 +65,26 @@
     "GBTC": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-04",
-      "last_snapshot_date": "2026-12-07",
+      "last_issuer_date": "2026-12-07",
+      "last_snapshot_date": "2026-12-08",
       "status": "ok"
     },
     "HODL": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 2,
       "errors": {},
       "last_issuer_date": "2026-12-04",
-      "last_snapshot_date": "2026-12-04",
+      "last_snapshot_date": "2026-12-07",
       "status": "ok"
     },
     "IBIT": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-04",
-      "last_snapshot_date": "2026-12-04",
+      "last_issuer_date": "2026-12-07",
+      "last_snapshot_date": "2026-12-07",
       "status": "ok"
     },
     "MSBT": {
-      "consecutive_stale_days": 48,
+      "consecutive_stale_days": 49,
       "errors": {
         "current": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/etfTradeDateHoldingsCurrent.json",
         "nav_history": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/historicalNav.json"
@@ -96,18 +94,18 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-08T11:09:29+00:00",
+  "generated_at_utc": "2026-12-09T00:26:38+00:00",
   "other_errors": {},
-  "report_date": "2026-12-07",
+  "report_date": "2026-12-08",
   "schema_version": 1,
   "top5_stale": [
     {
-      "consecutive_stale_days": 48,
+      "consecutive_stale_days": 49,
       "fund": "FBTC",
       "last_issuer_date": "2026-09-30"
     },
     {
-      "consecutive_stale_days": 9,
+      "consecutive_stale_days": 10,
       "fund": "BITB",
       "last_issuer_date": "2026-11-24"
     }
