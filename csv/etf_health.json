@@ -1,10 +1,10 @@
 {
   "funds": {
     "ARKB": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-07",
-      "last_snapshot_date": "2026-12-07",
+      "last_issuer_date": "2026-12-08",
+      "last_snapshot_date": "2026-12-08",
       "status": "ok"
     },
     "BITB": {
@@ -18,10 +18,10 @@
       "status": "error"
     },
     "BRRR": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-07",
-      "last_snapshot_date": "2026-12-07",
+      "last_issuer_date": "2026-12-08",
+      "last_snapshot_date": "2026-12-08",
       "status": "ok"
     },
     "BTC": {
@@ -49,10 +49,10 @@
       "status": "error"
     },
     "EZBC": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-07",
-      "last_snapshot_date": "2026-12-07",
+      "last_issuer_date": "2026-12-08",
+      "last_snapshot_date": "2026-12-08",
       "status": "ok"
     },
     "FBTC": {
@@ -70,10 +70,10 @@
       "status": "ok"
     },
     "HODL": {
-      "consecutive_stale_days": 2,
+      "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-04",
-      "last_snapshot_date": "2026-12-07",
+      "last_issuer_date": "2026-12-07",
+      "last_snapshot_date": "2026-12-08",
       "status": "ok"
     },
     "IBIT": {
@@ -94,7 +94,7 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-09T00:26:38+00:00",
+  "generated_at_utc": "2026-12-09T11:52:16+00:00",
   "other_errors": {},
   "report_date": "2026-12-08",
   "schema_version": 1,
