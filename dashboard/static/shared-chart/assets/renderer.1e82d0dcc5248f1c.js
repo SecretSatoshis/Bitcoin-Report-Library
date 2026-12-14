@@ -24,16 +24,19 @@
       this.labels = labels;
       this.labelOffset = labelOffset;
       this.visible = true;
-      this.views = [{zOrder:()=>'bottom', renderer:()=>({draw:target=>this.draw(target)})}];
+      this.views = [
+        {zOrder:()=>'bottom', renderer:()=>({draw:target=>this.drawLines(target)})},
+        {zOrder:()=>'top', renderer:()=>({draw:target=>this.drawLabels(target)})},
+      ];
     }
     attached({chart, requestUpdate}) { this.chart=chart; this.requestUpdate=requestUpdate; }
     detached() { this.chart=null; this.requestUpdate=null; }
     paneViews() { return this.views; }
     setVisible(value) { this.visible=value; this.requestUpdate?.(); }
-    draw(target) {
+    draw(target) { this.drawLines(target); this.drawLabels(target); }
+    drawLines(target) {
       if (!this.visible || !this.chart) return;
       target.useMediaCoordinateSpace(({context:ctx, mediaSize}) => {
-        let lastLabel = -Infinity;
         for (const event of this.events) {
           const x=this.chart.timeScale().timeToCoordinate(event.date);
           if (x===null || x<0 || x>mediaSize.width) continue;
@@ -41,13 +44,31 @@
           // Background context: faint lines with high-contrast legible labels.
           ctx.globalAlpha=.65;ctx.strokeStyle=THEME.border; ctx.lineWidth=1; ctx.setLineDash([3,5]);
           ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mediaSize.height);ctx.stroke();
-          // Keep every line; nearby labels remain available in the event list.
-          if (this.labels && x-lastLabel>22 && x<mediaSize.width-18) {
-            ctx.translate(x+7,this.labelOffset);ctx.rotate(Math.PI/2);
-            ctx.globalAlpha=.85;ctx.font='10px "JetBrains Mono"';ctx.fillStyle=THEME.eventLabel;
-            ctx.fillText(event.name,0,0);lastLabel=x;
-          }
           ctx.restore();
+        }
+      });
+    }
+    drawLabels(target) {
+      if (!this.visible || !this.chart || !this.labels) return;
+      target.useMediaCoordinateSpace(({context:ctx, mediaSize}) => {
+        let lastLabel = -Infinity;
+        for (const event of this.events) {
+          const x=this.chart.timeScale().timeToCoordinate(event.date);
+          if (x===null || x<0 || x>mediaSize.width) continue;
+          // Keep every line; nearby labels remain available in the event list.
+          if (x-lastLabel>26 && x<mediaSize.width-18) {
+            ctx.save();
+            ctx.translate(x+7,this.labelOffset);ctx.rotate(Math.PI/2);
+            ctx.font='10px "JetBrains Mono"';
+            if (ctx.measureText && ctx.fillRect) {
+              const tw=ctx.measureText(event.name).width;
+              ctx.globalAlpha=.84;ctx.fillStyle=THEME.bg;
+              ctx.fillRect(-3,-10,tw+6,13);
+            }
+            ctx.globalAlpha=.9;ctx.fillStyle=THEME.eventLabel;
+            ctx.fillText(event.name,0,0);lastLabel=x;
+            ctx.restore();
+          }
         }
       });
     }
@@ -66,14 +87,18 @@
           (Date.parse(level.startDate)-Date.parse(times[index-1]))/(Date.parse(times[index])-Date.parse(times[index-1]));
         return [level,logical];
       }));
-      this.views=[{zOrder:()=> 'bottom',renderer:()=>({draw:target=>this.draw(target)})}];
+      this.views=[
+        {zOrder:()=>'bottom',renderer:()=>({draw:target=>this.drawLines(target)})},
+        {zOrder:()=>'top',renderer:()=>({draw:target=>this.drawLabels(target)})},
+      ];
     }
     attached({chart,requestUpdate}){this.chart=chart;this.requestUpdate=requestUpdate;}
     detached(){this.chart=null;this.requestUpdate=null;}
     visibleLevels(){return this.levels.filter(level=>this.supportResistance||!['support','resistance'].includes(level.type));}
     setSupportResistance(visible){this.supportResistance=visible;this.requestUpdate?.();}
     paneViews(){return this.views;}
-    draw(target){target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
+    _layout(mediaSize){
+      const items=[];
       for(const level of this.visibleLevels()){const y=this.series.priceToCoordinate(level.price);if(y===null||y<0||y>mediaSize.height)continue;
         const logical=this.starts.get(level);
         if(logical===Infinity)continue;
@@ -85,15 +110,33 @@
         const coordinate=left===null||left===undefined||next===null||next===undefined?null:
           logical===undefined?0:left+(next-left)*(logical-index);
         if(coordinate===null||coordinate===undefined||coordinate>=mediaSize.width)continue;
-        const start=Math.max(0,coordinate),right=level.labelAlign==='right';
-        // Keep the full right-aligned label readable even when the dated line is short.
+        items.push({level,y,start:Math.max(0,coordinate),right:level.labelAlign==='right'});
+      }
+      return items;
+    }
+    draw(target){this.drawLines(target);this.drawLabels(target);}
+    drawLines(target){target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
+      for(const {level,y,start} of this._layout(mediaSize)){
         ctx.save();ctx.beginPath();ctx.rect(0,0,mediaSize.width,mediaSize.height);ctx.clip();
         ctx.strokeStyle=level.color;ctx.globalAlpha=.55;ctx.lineWidth=1;ctx.setLineDash(level.lineStyle==='solid'?[]:[4,5]);
         ctx.beginPath();ctx.moveTo(start,y);ctx.lineTo(mediaSize.width,y);ctx.stroke();
-        ctx.globalAlpha=.9;ctx.fillStyle=level.color;ctx.font='10px "JetBrains Mono"';
+        ctx.restore();
+      }
+    });}
+    drawLabels(target){target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
+      for(const {level,y,start,right} of this._layout(mediaSize)){
+        ctx.save();ctx.beginPath();ctx.rect(0,0,mediaSize.width,mediaSize.height);ctx.clip();
+        ctx.font='10px "JetBrains Mono"';
         ctx.textAlign=right?'right':'left';
         const label=level.label||`${level.name} · ${readout(level.price,'USD')}`;
-        ctx.fillText(label,right?mediaSize.width-8:start+8,Math.max(12,y-6));ctx.restore();
+        const tx=right?mediaSize.width-8:start+8,ty=Math.max(12,y-6);
+        if(ctx.measureText&&ctx.fillRect){
+          const tw=ctx.measureText(label).width;
+          ctx.globalAlpha=.86;ctx.fillStyle='#08080c';
+          ctx.fillRect((right?tx-tw:tx)-4,ty-10,tw+8,13);
+        }
+        ctx.globalAlpha=.95;ctx.fillStyle=level.color;
+        ctx.fillText(label,tx,ty);ctx.restore();
       }
     });}
   }
@@ -686,7 +729,7 @@
       let from=normalize(range.from),to=normalize(range.to);
       if(payload.candles){
         const first=payload.candles.find(c=>c.observationDate>=from),last=payload.candles.findLast(c=>c.time<=to);
-        from=first?.time||payload.x.at(-1);to=payload.rangeEndDate&&to>payload.candles.at(-1).observationDate?to:last?.time||payload.x[0];
+        from=first?.time||payload.x.at(-1);to=payload.rangeEndDate&&to>payload.candles.at(-1).observationDate?(to>payload.x.at(-1)?payload.x.at(-1):to):last?.time||payload.x[0];
       }
       from=from<payload.x[0]?payload.x[0]:from>payload.x.at(-1)?payload.x.at(-1):from;
       to=to>payload.x.at(-1)?payload.x.at(-1):to<payload.x[0]?payload.x[0]:to;
@@ -1022,7 +1065,19 @@
 
     $('loading').hidden=true;
     if(payload.unavailable.length)$('status').textContent=`Unavailable: ${payload.unavailable.join(', ')}`;
-    function setCapture(on){document.body.classList.toggle('capture',Boolean(on));layoutLegend();legendFade();reportHeight();}
+    function setCapture(on){
+      document.body.classList.toggle('capture',Boolean(on));
+      layoutLegend();legendFade();reportHeight();
+      const apply=()=>{
+        for(let i=0;i<view.charts.length;i++){
+          const n=view.nodes[i];
+          if(n&&n.clientWidth>0&&n.clientHeight>0)view.charts[i].resize(n.clientWidth,n.clientHeight);
+        }
+        if(state.activePreset)selectRange(state.activePreset);else view.fit();
+      };
+      apply();
+      requestAnimationFrame(apply);
+    }
     const api={ready,get payload(){return payload;},exportImage,exportCsv,buildShareUrl,selectRange,setScale,setPresentation,setFlowInterval,setCapture,resetChart,get readingPoint(){return reading;},get view(){return view;},get state(){return state;}};
     window.SecretSatoshisChart=api;new ResizeObserver(reportHeight).observe(document.body);reportHeight();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));resolveReady(api);
   }

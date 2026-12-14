@@ -626,12 +626,14 @@ export function pricePayload(
       name: r.type === "case" ? r.label : r.label.replace(/^(?:Support|Resistance)\s+\$[\d,.]+\s*[-–—]\s*/i, ""),
       price: needed(r.price, "outlook level price"),
       color: r.color,
-      ...(r.type === "case" ? {} : {
-        type: r.type,
-        startDate: iso(r.start_date),
-        lineStyle: "solid" as const,
-        labelAlign: "right" as const,
-      }),
+      ...(r.type === "case"
+        ? { labelAlign: "right" as const }
+        : {
+            type: r.type,
+            startDate: iso(r.start_date),
+            lineStyle: "solid" as const,
+            labelAlign: "right" as const,
+          }),
     }))
     .sort((a, b) => a.price - b.price);
   p.candleViews = {};

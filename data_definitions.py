@@ -262,9 +262,9 @@ PRICE_OUTLOOK_LEVELS = pd.DataFrame(
             "color": "#9ca3af",
         },
         {
-            "label": "Support $59,191 - 2026 Weekly Low Close",
-            "start_date": "2026-11-23",  # Monday of the candle that closed November 29.
-            "price": 59191.29,
+            "label": "Support $46,229 - 2026 Weekly Low Close",
+            "start_date": "2026-11-30",  # Monday of the candle that closed December 6.
+            "price": 46228.97,
             "type": "support",
             "color": "#9ca3af",
         },

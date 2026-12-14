@@ -124,8 +124,16 @@ test("frozen release: all eight price series, ranges, events and candle payloads
     "readingPoint",
     "rangeAnchorDate",
     "rangeEndDate",
-  ] as const)
-    assert.deepEqual(p[key], reference.price[key], key);
+  ] as const) {
+    const expected =
+      key === "referenceLines"
+        ? reference.price.referenceLines.map((line: Record<string, unknown>) => ({
+            ...line,
+            labelAlign: "right",
+          }))
+        : reference.price[key];
+    assert.deepEqual(p[key], expected, key);
+  }
   for (const s of p.series) {
     const expected = reference.price.series.find(
       (e: { id: string }) => e.id === s.id,

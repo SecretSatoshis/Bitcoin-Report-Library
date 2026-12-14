@@ -411,6 +411,11 @@ async function main() {
           `${visual.id}: ${(await chartError.innerText()).trim()}`,
         );
       }
+      // Start the visual at the top of the viewport BEFORE setCapture so Chrome runs
+      // ResizeObserver and requestAnimationFrame inside the iframe unthrottled.
+      await locator.evaluate((element) =>
+        window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top),
+      );
       if (await chartFrame.count()) {
         const handle = await chartFrame.elementHandle(),
           embedded = await handle.contentFrame();
@@ -447,9 +452,16 @@ async function main() {
           frameId,
           { timeout: 10_000 },
         );
-        // Let the resized frame repaint deterministically before the capture.
+        // Let the resized frame repaint deterministically and re-apply the preset range
+        // after autoSize's ResizeObserver finishes widening the plot.
         await embedded.evaluate(async () => {
           await document.fonts.ready;
+          const chart = await SecretSatoshisChart.ready;
+          await new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          );
+          if (chart.state.activePreset) chart.selectRange(chart.state.activePreset);
+          else chart.view.fit();
           await new Promise((r) =>
             requestAnimationFrame(() => requestAnimationFrame(r)),
           );
