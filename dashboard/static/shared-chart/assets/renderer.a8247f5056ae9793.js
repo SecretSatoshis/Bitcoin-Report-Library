@@ -87,18 +87,14 @@
           (Date.parse(level.startDate)-Date.parse(times[index-1]))/(Date.parse(times[index])-Date.parse(times[index-1]));
         return [level,logical];
       }));
-      this.views=[
-        {zOrder:()=>'bottom',renderer:()=>({draw:target=>this.drawLines(target)})},
-        {zOrder:()=>'top',renderer:()=>({draw:target=>this.drawLabels(target)})},
-      ];
+      this.views=[{zOrder:()=>'top',renderer:()=>({draw:target=>this.draw(target)})}];
     }
     attached({chart,requestUpdate}){this.chart=chart;this.requestUpdate=requestUpdate;}
     detached(){this.chart=null;this.requestUpdate=null;}
     visibleLevels(){return this.levels.filter(level=>this.supportResistance||!['support','resistance'].includes(level.type));}
     setSupportResistance(visible){this.supportResistance=visible;this.requestUpdate?.();}
     paneViews(){return this.views;}
-    _layout(mediaSize){
-      const items=[];
+    draw(target){target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
       for(const level of this.visibleLevels()){const y=this.series.priceToCoordinate(level.price);if(y===null||y<0||y>mediaSize.height)continue;
         const logical=this.starts.get(level);
         if(logical===Infinity)continue;
@@ -110,22 +106,11 @@
         const coordinate=left===null||left===undefined||next===null||next===undefined?null:
           logical===undefined?0:left+(next-left)*(logical-index);
         if(coordinate===null||coordinate===undefined||coordinate>=mediaSize.width)continue;
-        items.push({level,y,start:Math.max(0,coordinate),right:level.labelAlign==='right'});
-      }
-      return items;
-    }
-    draw(target){this.drawLines(target);this.drawLabels(target);}
-    drawLines(target){target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
-      for(const {level,y,start} of this._layout(mediaSize)){
+        const start=Math.max(0,coordinate),right=level.labelAlign==='right';
+        // Keep the full right-aligned label readable even when the dated line is short.
         ctx.save();ctx.beginPath();ctx.rect(0,0,mediaSize.width,mediaSize.height);ctx.clip();
-        ctx.strokeStyle=level.color;ctx.globalAlpha=.55;ctx.lineWidth=1;ctx.setLineDash(level.lineStyle==='solid'?[]:[4,5]);
+        ctx.strokeStyle=level.color;ctx.globalAlpha=.45;ctx.lineWidth=1;ctx.setLineDash(level.lineStyle==='solid'?[]:[4,5]);
         ctx.beginPath();ctx.moveTo(start,y);ctx.lineTo(mediaSize.width,y);ctx.stroke();
-        ctx.restore();
-      }
-    });}
-    drawLabels(target){target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
-      for(const {level,y,start,right} of this._layout(mediaSize)){
-        ctx.save();ctx.beginPath();ctx.rect(0,0,mediaSize.width,mediaSize.height);ctx.clip();
         ctx.font='10px "JetBrains Mono"';
         ctx.textAlign=right?'right':'left';
         const label=level.label||`${level.name} · ${readout(level.price,'USD')}`;

@@ -39,7 +39,10 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
+  headless: true,
+});
 const normalized = (s) =>
   s
     .replace(/[▲▼–—]/g, "")
@@ -408,8 +411,9 @@ try {
       assert.ok(Math.abs(draw.from[0] - expected) < 0.01, level.name + " starts at its supplied date");
       assert.equal(draw.width, 1);
       assert.deepEqual(draw.dash, level.type ? [] : [4, 5]);
-      assert.equal(draw.align, level.type ? "right" : "left");
-      assert.equal(draw.x, level.type ? draw.to[0] - 8 : 8);
+      const right = level.labelAlign === "right" || Boolean(level.type);
+      assert.equal(draw.align, right ? "right" : "left");
+      assert.equal(draw.x, right ? draw.to[0] - 8 : 8);
       assert.ok(draw.y < draw.from[1], "label is above the line");
     }
   }
