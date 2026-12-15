@@ -1,11 +1,13 @@
 {
   "funds": {
     "ARKB": {
-      "consecutive_stale_days": 1,
-      "errors": {},
-      "last_issuer_date": "2026-12-11",
-      "last_snapshot_date": "2026-12-11",
-      "status": "ok"
+      "consecutive_stale_days": 0,
+      "errors": {
+        "history": "HTTPError: 410 Client Error: Gone for url: https://api.secondary.21shares.com/api/product_valuation_history/ARKB"
+      },
+      "last_issuer_date": "2026-12-14",
+      "last_snapshot_date": "2026-12-14",
+      "status": "error"
     },
     "BITB": {
       "consecutive_stale_days": 14,
@@ -18,10 +20,10 @@
       "status": "error"
     },
     "BRRR": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-11",
-      "last_snapshot_date": "2026-12-11",
+      "last_issuer_date": "2026-12-14",
+      "last_snapshot_date": "2026-12-14",
       "status": "ok"
     },
     "BTC": {
@@ -34,7 +36,7 @@
     "BTCO": {
       "consecutive_stale_days": 3,
       "errors": {
-        "current": "ValueError: BTCO: holdings and prices are dated differently"
+        "current": "KeyError: 'units'"
       },
       "last_issuer_date": "2026-12-09",
       "last_snapshot_date": "2026-12-09",
@@ -51,17 +53,17 @@
       "status": "error"
     },
     "EZBC": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-11",
-      "last_snapshot_date": "2026-12-11",
+      "last_issuer_date": "2026-12-14",
+      "last_snapshot_date": "2026-12-14",
       "status": "ok"
     },
     "FBTC": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-11",
-      "last_snapshot_date": "2026-12-11",
+      "last_issuer_date": "2026-12-14",
+      "last_snapshot_date": "2026-12-14",
       "status": "ok"
     },
     "GBTC": {
@@ -72,17 +74,17 @@
       "status": "ok"
     },
     "HODL": {
-      "consecutive_stale_days": 2,
-      "errors": {},
-      "last_issuer_date": "2026-12-10",
-      "last_snapshot_date": "2026-12-11",
-      "status": "ok"
-    },
-    "IBIT": {
       "consecutive_stale_days": 1,
       "errors": {},
       "last_issuer_date": "2026-12-11",
-      "last_snapshot_date": "2026-12-11",
+      "last_snapshot_date": "2026-12-14",
+      "status": "ok"
+    },
+    "IBIT": {
+      "consecutive_stale_days": 0,
+      "errors": {},
+      "last_issuer_date": "2026-12-14",
+      "last_snapshot_date": "2026-12-14",
       "status": "ok"
     },
     "MSBT": {
@@ -96,7 +98,7 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-15T12:58:56+00:00",
+  "generated_at_utc": "2026-12-15T19:46:24+00:00",
   "other_errors": {},
   "report_date": "2026-12-14",
   "schema_version": 1,
