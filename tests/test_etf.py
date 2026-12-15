@@ -102,7 +102,32 @@ class EtfHelperTests(unittest.TestCase):
         # 2026-04-03 is Good Friday, so previous before Mon 2026-04-06 is Thu 2026-04-02.
         self.assertEqual(previous_us_trading_day("2026-04-06"), pd.Timestamp("2026-04-02"))
 
-    def test_fbtc_and_msbt_raise_explicit_value_errors_on_malformed_payloads(self):
+    def test_fbtc_follows_the_current_daily_menu_and_saves_the_resolved_url(self):
+        redirect = Mock(text="https://www.actionsxchangerepository.fidelity.com/ShowDocument/"
+                             "ComplianceEnvelope.htm?id=123&amp;clientId=Fidelity")
+        pdf = ("Holding as of: 11-Dec-26\nCurrent Shares Outstanding: 204,278,476\n"
+               "BITCOIN Crypto Asset US Dollar 177,597.59 $8,263,998,448.99\nTotal $8,263,998,448.99")
+        for cid in ("1117375", "1117777"):
+            menu = Mock(text="getDocumentMenu('Fidelity','MFL','ANNUAL','CUSIP','9','FBTC_Holdings.pdf')"
+                             f"getDocumentMenu('Fidelity','MFL','DALY','CUSIP','{cid}','FBTC_Holdings.pdf')")
+            with patch.object(funds, "get", side_effect=[redirect, menu, Mock(content=b"%PDF")]) as get, \
+                    patch.object(funds.subprocess, "run", return_value=Mock(returncode=0, stdout=pdf)):
+                point = funds.fbtc_current()
+                self.assertIn("&clientId=Fidelity", get.call_args_list[1].args[0])
+                self.assertEqual(get.call_args.args[0], point.source)
+                self.assertIn(f"collectionId={cid}&", point.source)
+                self.assertEqual((point.as_of, point.btc_held, point.shares_outstanding),
+                                 ("2026-12-11", 177597.59, 204278476))
+                self.assertAlmostEqual(point.nav, 8263998448.99 / 204278476)
+        with patch.object(funds, "get", side_effect=[redirect, Mock(text="no daily link")]):
+            with self.assertRaisesRegex(ValueError, "daily holdings document missing"):
+                funds.fbtc_current()
+        with patch.object(funds, "get", return_value=Mock(text="no redirect")):
+            with self.assertRaisesRegex(ValueError, "menu missing"):
+                funds.fbtc_current()
+
+    @patch.object(funds, "_fbtc_pdf_url", return_value="https://example.com/FBTC.pdf")
+    def test_fbtc_and_msbt_raise_explicit_value_errors_on_malformed_payloads(self, _url):
         with patch.object(funds, "get", return_value=Mock(content=b"%PDF-1.4")), patch.object(
             funds.subprocess, "run", return_value=Mock(returncode=0, stdout="unexpected layout", stderr="")
         ):
@@ -345,6 +370,60 @@ class ProvisionalFlowTests(unittest.TestCase):
             again = self.tables(provisional.iloc[:0], daily).query("fund == 'FBTC'").set_index("date")
         self.assertEqual(again["btc_held"].tolist(), [10.0, 11.0, 12.0, 13.0])
         self.assertEqual(again["btc_source"].tolist(), ["rebuilt"] + [build.FILLED] * 3)
+
+    def test_recovered_holdings_do_not_create_flows_and_survive_repeat_builds(self):
+        previous = pd.DataFrame({"fund": "FBTC", "date": self.DAYS, "btc_held": [10., 11., 12., 13.],
+                                 "btc_source": ["exact"] + [build.FILLED] * 3,
+                                 "flow_btc": 1., "flow_usd": 100000., "price_usd": 100000.})
+        snap = pd.DataFrame([{"fund": "FBTC", "as_of": "2026-09-30", "btc_held": 11.8,
+                              "shares_outstanding": 1180., "btc_per_share": .01, "nav": 999., "net_assets": 1178820.}])
+        daily = self.tables(None, previous, snap)
+        rows = daily.query("fund == 'FBTC'").set_index("date")
+        day = self.DAYS[2]
+        self.assertEqual(rows.btc_held.tolist(), [10., 11., 11.8, 12.8])
+        self.assertEqual(rows.at[day, "btc_source"], build.RECONCILED)
+        self.assertEqual(rows.at[day, "net_assets_usd"], 1178820.)
+        self.assertEqual(rows.at[day, "shares_outstanding"], 1180.)
+        self.assertAlmostEqual(rows.at[day, "other_change_btc"], -0.2)
+        self.assertEqual(rows.flow_usd.tolist(), [100000.] * 4)
+        self.assertEqual(build._trading_days_behind(rows.btc_source, self.DAYS), (1, day))
+        again = self.tables(None, daily, snap).query("fund == 'FBTC'").set_index("date")
+        pd.testing.assert_frame_equal(rows, again)
+        snap.loc[1] = ["FBTC", "2026-10-01", 12.79, 1280., 12.79 / 1280., 998., 1277440.]
+        next_row = self.tables(None, daily, snap).query("fund == 'FBTC'").iloc[-1]
+        self.assertEqual(next_row.flow_usd, 99800.)
+        self.assertEqual(next_row.btc_source, "exact")
+
+    def test_recovery_with_a_gap_and_a_pending_session(self):
+        previous = pd.DataFrame({"fund": "FBTC", "date": self.DAYS[:2], "btc_held": [10., 11.],
+                                 "btc_source": ["exact", build.FILLED],
+                                 "flow_btc": 1., "flow_usd": 100000., "price_usd": 100000.})
+        snap = pd.DataFrame([{"fund": "FBTC", "as_of": "2026-10-01", "btc_held": 12.8,
+                              "shares_outstanding": 1280., "btc_per_share": .01, "nav": 999.}])
+        feed = pd.DataFrame({"fund": "FBTC", "date": self.DAYS[2:], "flow_usd": [150000., 50000.]})
+        rows = self.tables(feed, previous, snap).query("fund == 'FBTC'")
+        self.assertEqual(rows.btc_held.tolist(), [10., 11., 12.5, 12.8])
+        self.assertEqual(rows.flow_usd.tolist(), [100000., 100000., 150000., 50000.])
+        self.assertAlmostEqual(rows.iloc[-1].other_change_btc, -0.2)
+        snap.loc[0, "as_of"] = "2026-09-29"
+        rows = self.tables(None, previous, snap).query("fund == 'FBTC'")
+        self.assertEqual(rows.btc_held.tolist(), [10., 12.8, 12.8, 12.8])
+        self.assertEqual(rows.iloc[-1].btc_source, "carried forward")
+        self.assertEqual(rows.iloc[-1].flow_usd, 0.)
+
+    def test_new_snapshot_after_stale_day_needs_an_independent_flow(self):
+        previous = pd.DataFrame({"fund": "FBTC", "date": self.DAYS[:3], "btc_held": [10., 11., 12.],
+                                 "btc_source": ["exact", build.FILLED, build.FILLED],
+                                 "flow_btc": 1., "flow_usd": 100000., "price_usd": 100000.})
+        snap = pd.DataFrame([{"fund": "FBTC", "as_of": "2026-10-01", "btc_held": 12.8,
+                              "shares_outstanding": 1280., "btc_per_share": .01, "nav": 999.}])
+        feed = pd.DataFrame({"fund": ["FBTC"], "date": self.DAYS[-1:], "flow_usd": [100000.]})
+        row = self.tables(feed, previous, snap).query("fund == 'FBTC'").iloc[-1]
+        self.assertEqual(row.flow_usd, 100000.)
+        self.assertAlmostEqual(row.other_change_btc, -0.2)
+        missing = self.tables(None, previous, snap).query("fund == 'FBTC'").iloc[-1]
+        self.assertTrue(pd.isna(missing.flow_usd))
+        self.assertEqual(missing.btc_source, build.UNKNOWN_FLOW)
 
     def test_issuer_flow_the_provisional_data_contradicts_is_reported(self):
         provisional = pd.DataFrame({"fund": ["IBIT"], "date": [self.DAYS[2]], "flow_usd": [5_000_000.0]})

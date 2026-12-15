@@ -487,11 +487,15 @@ test("D2.2/D2.4 upgrades: NUPL label, regime summary, Dataset JSON-LD, lazy seas
   ];
   withEtf["etf_daily.csv"] = [
     {
+      fund: "IBIT", date: "2026-09-28", btc_held: "798500", btc_source: "provisional",
+      flow_btc: "1000", flow_usd: "80000000",
+    },
+    {
       fund: "IBIT", date: "2026-09-29", btc_held: "800000", btc_source: "exact",
       net_assets_usd: "64000000000", flow_btc: "1500", flow_usd: "120000000", market_share_pct: "66.6",
     },
     {
-      fund: "FBTC", date: "2026-09-29", btc_held: "402000", btc_source: "exact",
+      fund: "FBTC", date: "2026-09-29", btc_held: "402000", btc_source: "exact + daily flows",
       net_assets_usd: "33000000000", flow_btc: "500", flow_usd: "40000000", market_share_pct: "33.4",
     },
   ];
@@ -505,4 +509,16 @@ test("D2.2/D2.4 upgrades: NUPL label, regime summary, Dataset JSON-LD, lazy seas
   assert.ok(etfHtml.includes("Spot Bitcoin ETF Flows"));
   assert.ok(etfHtml.includes("IBIT"));
   assert.ok(etfHtml.includes("+$240.0M"));
+  assert.equal(etfDash.etf!.funds[0].btcSource, "exact");
+  assert.equal(etfDash.etf!.funds[0].usesDailyFeed7d, true);
+  assert.equal(etfDash.etf!.funds[1].usesDailyFeed7d, true);
+  assert.ok(etfHtml.includes("Holdings source"));
+  assert.ok(etfHtml.includes("7D flow source"));
+  assert.ok(etfHtml.includes("Includes TFTC"));
+  assert.ok(etfHtml.includes("etf_health.json"));
+  withEtf["etf_daily.csv"][0].btc_source = "carried forward";
+  const incomplete = createDashboard(withEtf, release, colors, events);
+  assert.equal(incomplete.etf!.funds[0].flow7dUsd, null);
+  withEtf["etf_totals_daily.csv"][1].total_flow_usd = "";
+  assert.equal(createDashboard(withEtf, release, colors, events).etf!.flow7dUsd, null);
 });

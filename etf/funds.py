@@ -8,6 +8,7 @@ reader returning date and nav.
 from __future__ import annotations
 
 import csv
+import html
 import io
 import json
 import os
@@ -69,9 +70,11 @@ GRAYSCALE = {
     "GBTC": "https://reporting-prod-20231113144948145500000003.s3.us-east-1.amazonaws.com/product-performance/672e88c7-dac6-4fcd-9069-18eef01a2c73.xlsx",
     "BTC": "https://reporting-prod-20231113144948145500000003.s3.amazonaws.com/product-performance/9ba286d6-3067-4153-b430-81d9d7a25696.xlsx",
 }
+FBTC_DOCUMENTS = ("https://fundresearch.fidelity.com/prospectus/eproredirect?clientId=Fidelity"
+                  "&applicationId=MFL&securityIdType=CUSIP&critical=N&securityId=315948109")
 FBTC_PDF = ("https://www.actionsxchangerepository.fidelity.com/ShowDocument/documentPDF.htm?clientId=Fidelity"
             "&applicationId=MFL&securityId=315948109&docType=DALY&docFormat=pdf&securityIdType=CUSIP"
-            "&collectionId=1101373&docName=FBTC_Holdings.pdf&criticalIndicator=Y&pdfReaderStatus=Y")
+            "&collectionId={collection_id}&docName=FBTC_Holdings.pdf&criticalIndicator=Y&pdfReaderStatus=Y")
 BITB_PAGE = "https://bitbetf.com/"
 ARKB_CSV = "https://assets.ark-funds.com/fund-documents/funds-etf-csv/ARK_21SHARES_BITCOIN_ETF_ARKB_HOLDINGS.csv"
 ARKB_HISTORY = "https://api.secondary.21shares.com/api/product_valuation_history/ARKB"
@@ -164,9 +167,28 @@ def _match_first(text: str, patterns: tuple[str, ...], field: str) -> re.Match:
     raise ValueError(f"FBTC PDF: could not parse {field} (excerpt: {snippet!r})")
 
 
+def _fbtc_pdf_url() -> str:
+    """Resolve the daily holdings link anew. Old collection IDs still serve valid, stale PDFs."""
+    redirect = re.search(
+        r"""https://www\.actionsxchangerepository\.fidelity\.com/ShowDocument/ComplianceEnvelope\.htm\?[^"'\s<>]+""",
+        get(FBTC_DOCUMENTS).text,
+    )
+    if not redirect:
+        raise ValueError("FBTC: Fidelity document menu missing")
+    menu = get(html.unescape(redirect[0])).text
+    match = re.search(
+        r"getDocumentMenu\(\s*'Fidelity',\s*'MFL',\s*'DALY',[^)]*?'CUSIP',\s*'(\d+)',"
+        r"[^)]*?'FBTC_Holdings\.pdf'", menu,
+    )
+    if not match:
+        raise ValueError("FBTC: daily holdings document missing")
+    return FBTC_PDF.format(collection_id=match[1])
+
+
 def fbtc_current() -> Snapshot:
+    url = _fbtc_pdf_url()
     with tempfile.NamedTemporaryFile(suffix=".pdf") as handle:
-        handle.write(get(FBTC_PDF).content)
+        handle.write(get(url).content)
         handle.flush()
         proc = subprocess.run(["pdftotext", "-layout", handle.name, "-"], capture_output=True, text=True)
         if proc.returncode != 0:
@@ -208,8 +230,10 @@ def fbtc_current() -> Snapshot:
 
     total_match = re.search(r"Total[:\s]+\$\s*([\d.,]+)", text, re.IGNORECASE)
     total = number(total_match.group(1)) if total_match is not None else btc_mv
-    return Snapshot("FBTC", as_of, btc_qty, FBTC_PDF, shares_outstanding=shares,
-                    nav=total / shares if shares > 0 else None, net_assets=total)
+    if not (shares > 0 and btc_qty > 0 and total > 0):
+        raise ValueError("FBTC PDF: expected positive holdings, shares and assets")
+    return Snapshot("FBTC", as_of, btc_qty, url, shares_outstanding=shares,
+                    nav=total / shares, net_assets=total)
 
 
 # --------------------------------------------------------------------------- BITB

@@ -351,6 +351,13 @@ function etfSection(etf: EtfSummary): string {
         `<article class="etf-card"><div class="metric-label">${escape(c.label)}</div><strong class="etf-value ${c.cls}">${escape(c.value)}</strong><p class="metric-comparison muted">${escape(c.sub)}</p></article>`,
     )
     .join("");
+  const holdingSources = new Map([
+    ["exact", "Issuer / filing"], ["issuer history", "Issuer history"],
+    ["exact + daily flows", "Issuer"], ["exact + unknown flow", "Issuer"],
+    ["provisional", "Provisional"], ["daily flows", "Estimated"],
+    ["interpolated", "Interpolated"], ["rebuilt", "Rebuilt"],
+    ["carried forward", "Carried forward"],
+  ]);
   const rows = etf.funds.map((f) => [
     `<span class="etf-ticker">${escape(f.fund)}</span>`,
     format(f.btcHeld, "number", 0),
@@ -359,16 +366,18 @@ function etfSection(etf: EtfSummary): string {
     flowChip(f.flowBtc, formatSignedBtc(f.flowBtc).replace(" BTC", "")),
     flowChip(f.flowUsd, formatSignedFlowUsd(f.flowUsd)),
     flowChip(f.flow7dUsd, formatSignedFlowUsd(f.flow7dUsd)),
+    escape(holdingSources.get(f.btcSource) ?? "Unknown"),
+    f.flow7dUsd === null ? "Incomplete" : f.usesDailyFeed7d ? "Includes TFTC" : "Calculated",
   ]);
   return `<section id="etf-flows" class="dashboard-section">${sectionHeading(
     "Spot Bitcoin ETF Flows",
     `US spot Bitcoin ETF holdings, assets under management, and net creations/redemptions through ${escape(etf.asOfLabel)}.`,
   )}<div class="etf-grid">${cards}</div><h3 id="etf-fund-breakdown">Holdings &amp; Flows by Fund</h3>${table(
-    ["Fund", "BTC Held", "AUM (USD)", "Share", "Daily Flow (BTC)", "Daily Flow (USD)", "7D Flow (USD)"],
+    ["Fund", "BTC Held", "AUM (USD)", "Share", "Daily Flow (BTC)", "Daily Flow (USD)", "7D Flow (USD)", "Holdings source", "7D flow source"],
     rows,
     "US spot Bitcoin ETF holdings and flows",
     "etf-table",
-  )}<p class="methodology">Holdings and daily net flows reflect US trading-day filings and issuer disclosures through ${escape(etf.asOfLabel)}${etf.entryPrice !== null ? ` · Flow-weighted entry price: ${format(etf.entryPrice, "usd")}` : ""}.</p><div class="section-cta"><a href="https://charts.secretsatoshis.com/">Explore full ETF holdings &amp; flow charts →</a><a href="https://agent21.secretsatoshis.com/">Ask Agent 21 about today’s ETF flows →</a></div></section>`;
+  )}<p class="methodology">Calculated flows use changes in shares or holdings. Estimated and provisional holdings use daily flows from <a href="https://www.tftc.io/bitcoin-etf-flows/">TFTC — tftc.io/bitcoin-etf-flows</a> via SoSoValue (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). “Includes TFTC” means at least one day used that feed, even if the issuer has since confirmed holdings. <a href="https://github.com/SecretSatoshis/Bitcoin-Report-Library/blob/main/csv/etf_health.json">Check issuer freshness</a>${etf.entryPrice !== null ? ` · Flow-weighted entry price: ${format(etf.entryPrice, "usd")}` : ""}.</p><div class="section-cta"><a href="https://charts.secretsatoshis.com/">Explore full ETF holdings &amp; flow charts →</a><a href="https://agent21.secretsatoshis.com/">Ask Agent 21 about today’s ETF flows →</a></div></section>`;
 }
 export function renderDashboard(d: DashboardData): string {
   const cases = d.cases

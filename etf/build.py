@@ -22,6 +22,8 @@ reported cost, cost per coin, unrealized gain, and our daily figure for the same
 
 btc_source:
   exact             the fund's published holdings on a collected day, or its filed quarter-end count
+  exact + daily flows  issuer holdings reconciled to a separately sourced daily flow
+  exact + unknown flow  issuer holdings after a gap without a usable daily flow
   issuer history    the fund's daily shares x bitcoin per share (a centred 9-day median of NAV /
                     its 4pm index, or for Grayscale the fee schedule), scaled to pass through its exact anchors
                     (snapshots, and SEC quarter ends where the fund reports its coins)
@@ -60,6 +62,8 @@ GBTC_SPINOFF = pd.Timestamp("2024-07-30")
 UNPUBLISHED = ("carried forward", "provisional")
 # Days of a fund whose reader is failing, filled from the provisional dataset and then kept.
 FILLED = "daily flows"
+RECONCILED = "exact + daily flows"
+UNKNOWN_FLOW = "exact + unknown flow"
 # Issuer-based flows are checked against the provisional ones over this many recent trading
 # days; a difference above the tolerance (about one IBIT basket) is reported.
 PROVISIONAL_CHECK_DAYS = 10
@@ -298,6 +302,93 @@ def _fill_provisional(frame: pd.DataFrame, flows: pd.Series | None, days: pd.Dat
     return frame
 
 
+def _reconcile_snapshots(frame, exact, flows, last):
+    """Recover current-only funds without treating drift in estimated holdings as creations.
+
+    Keep historical flows. Roll any estimates following a late snapshot from the
+    corrected position until the next anchor. Use a share delta only if both
+    adjacent trading days have observed shares.
+    """
+    rows = frame.set_index("date").sort_index()
+    anchors = exact.index.intersection(rows.index)
+    if anchors.empty:
+        return frame
+    # A retained daily-flow row is replaceable even on or before the old cutoff.
+    recover = rows.index.isin(anchors) & (rows.btc_source.eq(FILLED) | (rows.index > last))
+    if not recover.any():
+        return frame
+    first = min(rows.index.get_loc(rows.index[recover][0]), rows.index.searchsorted(last, side="right"))
+    rolling = False
+    for i in range(max(1, first), len(rows)):
+        day, prev = rows.index[i], rows.index[i - 1]
+        source = rows.at[day, "btc_source"]
+        if source in UNPUBLISHED:
+            # Even if the flow feed is unavailable, carry the corrected position.
+            if rolling:
+                for column in ("btc_held", "shares_outstanding", "btc_per_share"):
+                    rows.at[day, column] = rows.at[prev, column]
+                rows.at[day, "net_assets_usd"] = rows.at[day, "btc_held"] * rows.at[day, "price_usd"]
+                rows.loc[day, ["flow_usd", "flow_btc", "other_change_btc"]] = 0.
+            continue
+        if not recover.iloc[i]:
+            # If publication skips sessions during a recovery, use their actual
+            # daily flows rather than interpolating to the next issuer balance.
+            if source == "interpolated" and rows.at[prev, "btc_source"] in (FILLED, "carried forward"):
+                usd = flows.get(day, np.nan) if flows is not None else np.nan
+                if pd.isna(usd):
+                    rows.at[day, "btc_source"] = "carried forward"
+                    rows.at[day, "btc_held"] = rows.at[prev, "btc_held"]
+                    rows.at[day, "net_assets_usd"] = rows.at[day, "btc_held"] * rows.at[day, "price_usd"]
+                    rows.loc[day, ["flow_usd", "flow_btc", "other_change_btc"]] = 0.
+                    continue
+                rows.at[day, "flow_usd"] = usd
+                rows.at[day, "flow_btc"] = usd / rows.at[day, "price_usd"]
+                rows.at[day, "other_change_btc"] = 0.
+                rows.at[day, "btc_source"] = source = FILLED
+                rolling = True
+            if rolling and source == FILLED:
+                rows.at[day, "btc_held"] = rows.at[prev, "btc_held"] + rows.at[day, "flow_btc"]
+                rows.at[day, "net_assets_usd"] = rows.at[day, "btc_held"] * rows.at[day, "price_usd"]
+                per_share = rows.at[prev, "btc_per_share"]
+                if per_share > 0:
+                    rows.at[day, "btc_per_share"] = per_share
+                    rows.at[day, "shares_outstanding"] = rows.at[day, "btc_held"] / per_share
+                continue
+            if rolling:
+                rows.at[day, "other_change_btc"] = (rows.at[day, "btc_held"] - rows.at[prev, "btc_held"]
+                                                     - rows.at[day, "flow_btc"])
+            rolling = False
+            continue
+        snap = exact.loc[day]
+        held = snap.btc_held
+        shares = snap.shares_outstanding
+        nav = snap.get("nav", np.nan)
+        assets = snap.get("net_assets", np.nan)
+        rows.at[day, "btc_held"] = held
+        rows.at[day, "shares_outstanding"] = shares
+        rows.at[day, "btc_per_share"] = held / shares if shares > 0 else np.nan
+        if pd.notna(nav):
+            rows.at[day, "nav"] = nav
+        rows.at[day, "net_assets_usd"] = assets if pd.notna(assets) else held * rows.at[day, "price_usd"]
+        prior_source = rows.at[prev, "btc_source"]
+        rows.at[day, "btc_source"] = "exact"
+        if prev in anchors and shares > 0 and exact.at[prev, "shares_outstanding"] > 0:
+            created = shares - exact.at[prev, "shares_outstanding"]
+            coins = created * held / shares
+            rows.at[day, "flow_btc"] = coins
+            rows.at[day, "flow_usd"] = created * nav if pd.notna(nav) else coins * rows.at[day, "price_usd"]
+        elif source == FILLED:
+            rows.at[day, "btc_source"] = RECONCILED
+        elif prior_source in (FILLED, "carried forward"):
+            usd = flows.get(day, np.nan) if flows is not None else np.nan
+            rows.at[day, "flow_usd"] = usd
+            rows.at[day, "flow_btc"] = usd / rows.at[day, "price_usd"]
+            rows.at[day, "btc_source"] = RECONCILED if pd.notna(usd) else UNKNOWN_FLOW
+        rows.at[day, "other_change_btc"] = held - rows.at[prev, "btc_held"] - rows.at[day, "flow_btc"]
+        rolling = True
+    return rows.reset_index()
+
+
 def _report_against_provisional(daily: pd.DataFrame, flows: pd.Series | None, through: pd.Timestamp) -> None:
     """Warn about funds without recent issuer data, and issuer flows the provisional data contradicts."""
     days = pd.DatetimeIndex(sorted(daily["date"].unique()))
@@ -314,8 +405,8 @@ def _report_against_provisional(daily: pd.DataFrame, flows: pd.Series | None, th
         if flows is None:
             continue
         # A flow is the issuer's own only when that day and the one before are both issuer data.
-        issuer = rows["btc_source"].isin(["exact", "issuer history"])
-        checked = rows[issuer & issuer.shift(fill_value=False)].loc[days[-min(len(days), PROVISIONAL_CHECK_DAYS)]:]
+        issuer = rows["btc_source"].isin(["exact", "issuer history", RECONCILED, UNKNOWN_FLOW])
+        checked = rows[issuer & issuer.shift(fill_value=False) & ~rows.btc_source.isin([RECONCILED, UNKNOWN_FLOW])].loc[days[-min(len(days), PROVISIONAL_CHECK_DAYS)]:]
         for day, row in checked.iterrows():
             other = flows.get((fund, day))
             if other is not None and abs(row["flow_usd"] - other) > PROVISIONAL_TOLERANCE_USD:
@@ -449,8 +540,10 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
             old = kept[fund].reset_index()
             frame = pd.concat([old, frame[frame["date"] > old["date"].max()]], ignore_index=True)
         has_flows = flows is not None and fund in flows.index.get_level_values("fund")
-        frames.append(_fill_provisional(frame, flows.xs(fund, level="fund") if has_flows else None,
-                                        calendar[calendar <= through]))
+        fund_flows = flows.xs(fund, level="fund") if has_flows else None
+        if fund in kept:
+            frame = _reconcile_snapshots(frame, exact, fund_flows, last)
+        frames.append(_fill_provisional(frame, fund_flows, calendar[calendar <= through]))
 
     daily = pd.concat(frames, ignore_index=True)
     daily = daily[daily["date"] > START].copy()  # flows start with trading on 2024-01-11
@@ -464,7 +557,7 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
     totals = daily.groupby("date").agg(
         total_btc=("btc_held", "sum"), total_flow_btc=("flow_btc", "sum"), total_flow_usd=("flow_usd", "sum"),
         total_net_assets_usd=("net_assets_usd", "sum"), funds=("fund", "nunique"))
-    published_btc = daily["btc_held"].where(daily["btc_source"] != "carried forward", 0.0).groupby(daily["date"]).sum()
+    published_btc = daily["btc_held"].where(~daily["btc_source"].isin(["carried forward", UNKNOWN_FLOW]), 0.0).groupby(daily["date"]).sum()
     coverage = published_btc.reindex(totals.index) / totals["total_btc"].where(totals["total_btc"] > 0)
     low_coverage = coverage.lt(MIN_AUM_COVERAGE_FOR_FLOWS)
     if low_coverage.any():

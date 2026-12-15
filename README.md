@@ -179,7 +179,12 @@ for a trade day appears with the next business day's data. Until a fund publishe
 flow comes from the per-fund flow dataset above and is marked `provisional` in `btc_source`;
 the next run replaces it with the issuer's own figure, and logs any difference above $2M. A
 fund whose own data has been out for more than two trading days (its reader is failing) is
-filled the same way, marked `daily flows`, and kept. A day neither source has is
+filled the same way and marked `daily flows`. When an issuer resumes reporting,
+`exact + daily flows` identifies confirmed holdings paired with a TFTC flow. Accumulated
+drift goes into `other_change_btc`. Without a usable flow the row is marked
+`exact + unknown flow` and excluded from flow coverage. Two consecutive observations
+of shares allow the builder to calculate creations and redemptions again. Fidelity’s
+daily PDF is resolved through its document menu each run. A day neither source has is
 `carried forward`. If collection fails entirely, the previous release's ETF files are
 republished.
 

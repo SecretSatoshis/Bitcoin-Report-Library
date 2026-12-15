@@ -90,6 +90,7 @@ export interface EtfFundRow {
   flowUsd: number | null;
   flow7dUsd: number | null;
   btcSource: string;
+  usesDailyFeed7d: boolean;
 }
 export interface EtfSummary {
   asOf: string;
@@ -859,17 +860,23 @@ export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | n
     const start = cutoffIso(days);
     const values = totals
       .filter((r) => r.date > start && r.date <= latest.date)
-      .map(pick)
-      .filter((v): v is number => v !== null);
-    return values.length ? values.reduce((a, b) => a + b, 0) : null;
+      .map(pick);
+    if (!values.length || values.includes(null)) return null;
+    return values.reduce<number>((a, b) => a + (b ?? 0), 0);
   };
 
   const start7d = cutoffIso(7);
   const flow7dByFund = new Map<string, number>();
+  const dailyFeedFunds = new Set<string>();
+  const incompleteFunds = new Set<string>();
   for (const r of dailyRows) {
     const d = iso(r.date);
     if (d <= start7d || d > latest.date) continue;
+    if (["provisional", "daily flows", "exact + daily flows"].includes(r.btc_source))
+      dailyFeedFunds.add(r.fund);
     const f = num(r.flow_usd);
+    if (f === null || ["carried forward", "exact + unknown flow"].includes(r.btc_source))
+      incompleteFunds.add(r.fund);
     if (f !== null) flow7dByFund.set(r.fund, (flow7dByFund.get(r.fund) ?? 0) + f);
   }
 
@@ -883,10 +890,11 @@ export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | n
         btcHeld,
         netAssetsUsd: num(r.net_assets_usd),
         marketSharePct: num(r.market_share_pct),
-        flowBtc: num(r.flow_btc),
-        flowUsd: num(r.flow_usd),
-        flow7dUsd: flow7dByFund.has(r.fund) ? flow7dByFund.get(r.fund)! : null,
+        flowBtc: r.btc_source === "carried forward" ? null : num(r.flow_btc),
+        flowUsd: r.btc_source === "carried forward" ? null : num(r.flow_usd),
+        flow7dUsd: !incompleteFunds.has(r.fund) && flow7dByFund.has(r.fund) ? flow7dByFund.get(r.fund)! : null,
         btcSource: r.btc_source || "",
+        usesDailyFeed7d: dailyFeedFunds.has(r.fund),
       };
     })
     .filter((r): r is EtfFundRow => r !== null)

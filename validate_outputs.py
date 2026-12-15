@@ -1090,7 +1090,7 @@ def _validate_etf(frames, errors):
             errors.append(f"etf_daily.csv: excessive |other_change_btc| residual ({samples})")
 
     if "btc_source" in daily.columns and not totals.empty:
-        pub_btc = held.where(daily["btc_source"].astype(str).ne("carried forward"), 0.0)
+        pub_btc = held.where(~daily["btc_source"].isin(["carried forward", "exact + unknown flow"]), 0.0)
         coverage = (
             pub_btc.groupby(daily["date"]).sum().reindex(published.index)
             / published.where(published > 0)

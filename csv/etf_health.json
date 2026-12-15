@@ -58,11 +58,11 @@
       "status": "ok"
     },
     "FBTC": {
-      "consecutive_stale_days": 53,
+      "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-09-30",
-      "last_snapshot_date": "2026-09-30",
-      "status": "stale"
+      "last_issuer_date": "2026-12-11",
+      "last_snapshot_date": "2026-12-11",
+      "status": "ok"
     },
     "GBTC": {
       "consecutive_stale_days": 1,
@@ -96,16 +96,11 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-15T00:26:40+00:00",
+  "generated_at_utc": "2026-12-15T12:58:56+00:00",
   "other_errors": {},
   "report_date": "2026-12-14",
   "schema_version": 1,
   "top5_stale": [
-    {
-      "consecutive_stale_days": 53,
-      "fund": "FBTC",
-      "last_issuer_date": "2026-09-30"
-    },
     {
       "consecutive_stale_days": 14,
       "fund": "BITB",
