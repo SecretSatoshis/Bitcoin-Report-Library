@@ -1,169 +1,169 @@
 Asset,Timeframe,Current Date,Baseline Date,Current Rank,Previous Rank,Change,Status
-Bitcoin,daily,2026-12-17,2026-12-16,18,17,-1,available
-Switzerland M0,daily,2026-12-17,2026-12-16,21,20,-1,available
-UK M0,daily,2026-12-17,2026-12-16,16,15,-1,available
-US M0,daily,2026-12-17,2026-12-16,2,2,0,available
-Total Silver Market,daily,2026-12-17,2026-12-16,14,13,-1,available
-Total Gold Market,daily,2026-12-17,2026-12-16,1,1,0,available
-Apple,daily,2026-12-17,2026-12-16,3,3,0,available
-Microsoft,daily,2026-12-17,2026-12-16,6,5,-1,available
-Alphabet,daily,2026-12-17,2026-12-16,4,4,0,available
-Amazon,daily,2026-12-17,2026-12-16,7,7,0,available
-Meta,daily,2026-12-17,2026-12-16,11,9,-2,available
-NVIDIA,daily,2026-12-17,2026-12-16,5,6,1,available
-Broadcom,daily,2026-12-17,2026-12-16,9,11,2,available
-Tesla,daily,2026-12-17,2026-12-16,13,12,-1,available
-Micron,daily,2026-12-17,2026-12-16,17,16,-1,available
-TSMC,daily,2026-12-17,2026-12-16,10,10,0,available
-SpaceX,daily,2026-12-17,2026-12-16,8,8,0,available
-Saudi Aramco,daily,2026-12-17,2026-12-16,12,,,missing_baseline
-Berkshire Hathaway Class B,daily,2026-12-17,2026-12-16,15,14,-1,available
-JPMorgan,daily,2026-12-17,2026-12-16,19,19,0,available
-Visa,daily,2026-12-17,2026-12-16,20,18,-2,available
-Bitcoin,wtd,2026-12-17,2026-12-13,18,16,-2,available
-Switzerland M0,wtd,2026-12-17,2026-12-13,21,20,-1,available
-UK M0,wtd,2026-12-17,2026-12-13,16,15,-1,available
-US M0,wtd,2026-12-17,2026-12-13,2,2,0,available
-Total Silver Market,wtd,2026-12-17,2026-12-13,14,13,-1,available
-Total Gold Market,wtd,2026-12-17,2026-12-13,1,1,0,available
-Apple,wtd,2026-12-17,2026-12-13,3,3,0,available
-Microsoft,wtd,2026-12-17,2026-12-13,6,5,-1,available
-Alphabet,wtd,2026-12-17,2026-12-13,4,4,0,available
-Amazon,wtd,2026-12-17,2026-12-13,7,7,0,available
-Meta,wtd,2026-12-17,2026-12-13,11,9,-2,available
-NVIDIA,wtd,2026-12-17,2026-12-13,5,6,1,available
-Broadcom,wtd,2026-12-17,2026-12-13,9,11,2,available
-Tesla,wtd,2026-12-17,2026-12-13,13,12,-1,available
-Micron,wtd,2026-12-17,2026-12-13,17,17,0,available
-TSMC,wtd,2026-12-17,2026-12-13,10,10,0,available
-SpaceX,wtd,2026-12-17,2026-12-13,8,8,0,available
-Saudi Aramco,wtd,2026-12-17,2026-12-13,12,,,missing_baseline
-Berkshire Hathaway Class B,wtd,2026-12-17,2026-12-13,15,14,-1,available
-JPMorgan,wtd,2026-12-17,2026-12-13,19,18,-1,available
-Visa,wtd,2026-12-17,2026-12-13,20,19,-1,available
-Bitcoin,qtd,2026-12-17,2026-09-30,18,14,-4,available
-Switzerland M0,qtd,2026-12-17,2026-09-30,21,21,0,available
-UK M0,qtd,2026-12-17,2026-09-30,16,17,1,available
-US M0,qtd,2026-12-17,2026-09-30,2,2,0,available
-Total Silver Market,qtd,2026-12-17,2026-09-30,14,10,-4,available
-Total Gold Market,qtd,2026-12-17,2026-09-30,1,1,0,available
-Apple,qtd,2026-12-17,2026-09-30,3,4,1,available
-Microsoft,qtd,2026-12-17,2026-09-30,6,6,0,available
-Alphabet,qtd,2026-12-17,2026-09-30,4,5,1,available
-Amazon,qtd,2026-12-17,2026-09-30,7,7,0,available
-Meta,qtd,2026-12-17,2026-09-30,11,11,0,available
-NVIDIA,qtd,2026-12-17,2026-09-30,5,3,-2,available
-Broadcom,qtd,2026-12-17,2026-09-30,9,12,3,available
-Tesla,qtd,2026-12-17,2026-09-30,13,15,2,available
-Micron,qtd,2026-12-17,2026-09-30,17,16,-1,available
-TSMC,qtd,2026-12-17,2026-09-30,10,8,-2,available
-SpaceX,qtd,2026-12-17,2026-09-30,8,9,1,available
-Saudi Aramco,qtd,2026-12-17,2026-09-30,12,13,1,available
-Berkshire Hathaway Class B,qtd,2026-12-17,2026-09-30,15,18,3,available
-JPMorgan,qtd,2026-12-17,2026-09-30,19,19,0,available
-Visa,qtd,2026-12-17,2026-09-30,20,20,0,available
-Bitcoin,ytd,2026-12-17,2025-12-31,18,9,-9,available
-Switzerland M0,ytd,2026-12-17,2025-12-31,21,19,-2,available
-UK M0,ytd,2026-12-17,2025-12-31,16,15,-1,available
-US M0,ytd,2026-12-17,2025-12-31,2,2,0,available
-Total Silver Market,ytd,2026-12-17,2025-12-31,14,8,-6,available
-Total Gold Market,ytd,2026-12-17,2025-12-31,1,1,0,available
-Apple,ytd,2026-12-17,2025-12-31,3,4,1,available
-Microsoft,ytd,2026-12-17,2025-12-31,6,6,0,available
-Alphabet,ytd,2026-12-17,2025-12-31,4,5,1,available
-Amazon,ytd,2026-12-17,2025-12-31,7,7,0,available
-Meta,ytd,2026-12-17,2025-12-31,11,10,-1,available
-NVIDIA,ytd,2026-12-17,2025-12-31,5,3,-2,available
-Broadcom,ytd,2026-12-17,2025-12-31,9,11,2,available
-Tesla,ytd,2026-12-17,2025-12-31,13,14,1,available
-Micron,ytd,2026-12-17,2025-12-31,17,20,3,available
-TSMC,ytd,2026-12-17,2025-12-31,10,12,2,available
-SpaceX,ytd,2026-12-17,2025-12-31,8,,,missing_baseline
-Saudi Aramco,ytd,2026-12-17,2025-12-31,12,13,1,available
-Berkshire Hathaway Class B,ytd,2026-12-17,2025-12-31,15,16,1,available
-JPMorgan,ytd,2026-12-17,2025-12-31,19,17,-2,available
-Visa,ytd,2026-12-17,2025-12-31,20,18,-2,available
-Bitcoin,7d,2026-12-17,2026-12-10,18,16,-2,available
-Switzerland M0,7d,2026-12-17,2026-12-10,21,20,-1,available
-UK M0,7d,2026-12-17,2026-12-10,16,15,-1,available
-US M0,7d,2026-12-17,2026-12-10,2,2,0,available
-Total Silver Market,7d,2026-12-17,2026-12-10,14,13,-1,available
-Total Gold Market,7d,2026-12-17,2026-12-10,1,1,0,available
-Apple,7d,2026-12-17,2026-12-10,3,3,0,available
-Microsoft,7d,2026-12-17,2026-12-10,6,5,-1,available
-Alphabet,7d,2026-12-17,2026-12-10,4,4,0,available
-Amazon,7d,2026-12-17,2026-12-10,7,7,0,available
-Meta,7d,2026-12-17,2026-12-10,11,10,-1,available
-NVIDIA,7d,2026-12-17,2026-12-10,5,6,1,available
-Broadcom,7d,2026-12-17,2026-12-10,9,11,2,available
-Tesla,7d,2026-12-17,2026-12-10,13,12,-1,available
-Micron,7d,2026-12-17,2026-12-10,17,17,0,available
-TSMC,7d,2026-12-17,2026-12-10,10,9,-1,available
-SpaceX,7d,2026-12-17,2026-12-10,8,8,0,available
-Saudi Aramco,7d,2026-12-17,2026-12-10,12,,,missing_baseline
-Berkshire Hathaway Class B,7d,2026-12-17,2026-12-10,15,14,-1,available
-JPMorgan,7d,2026-12-17,2026-12-10,19,18,-1,available
-Visa,7d,2026-12-17,2026-12-10,20,19,-1,available
-Bitcoin,30d,2026-12-17,2026-11-17,18,14,-4,available
-Switzerland M0,30d,2026-12-17,2026-11-17,21,20,-1,available
-UK M0,30d,2026-12-17,2026-11-17,16,16,0,available
-US M0,30d,2026-12-17,2026-11-17,2,2,0,available
-Total Silver Market,30d,2026-12-17,2026-11-17,14,13,-1,available
-Total Gold Market,30d,2026-12-17,2026-11-17,1,1,0,available
-Apple,30d,2026-12-17,2026-11-17,3,3,0,available
-Microsoft,30d,2026-12-17,2026-11-17,6,4,-2,available
-Alphabet,30d,2026-12-17,2026-11-17,4,6,2,available
-Amazon,30d,2026-12-17,2026-11-17,7,7,0,available
-Meta,30d,2026-12-17,2026-11-17,11,11,0,available
-NVIDIA,30d,2026-12-17,2026-11-17,5,5,0,available
-Broadcom,30d,2026-12-17,2026-11-17,9,10,1,available
-Tesla,30d,2026-12-17,2026-11-17,13,12,-1,available
-Micron,30d,2026-12-17,2026-11-17,17,18,1,available
-TSMC,30d,2026-12-17,2026-11-17,10,9,-1,available
-SpaceX,30d,2026-12-17,2026-11-17,8,8,0,available
-Saudi Aramco,30d,2026-12-17,2026-11-17,12,,,missing_baseline
-Berkshire Hathaway Class B,30d,2026-12-17,2026-11-17,15,15,0,available
-JPMorgan,30d,2026-12-17,2026-11-17,19,17,-2,available
-Visa,30d,2026-12-17,2026-11-17,20,19,-1,available
-Bitcoin,90d,2026-12-17,2026-09-18,18,14,-4,available
-Switzerland M0,90d,2026-12-17,2026-09-18,21,21,0,available
-UK M0,90d,2026-12-17,2026-09-18,16,18,2,available
-US M0,90d,2026-12-17,2026-09-18,2,2,0,available
-Total Silver Market,90d,2026-12-17,2026-09-18,14,9,-5,available
-Total Gold Market,90d,2026-12-17,2026-09-18,1,1,0,available
-Apple,90d,2026-12-17,2026-09-18,3,4,1,available
-Microsoft,90d,2026-12-17,2026-09-18,6,6,0,available
-Alphabet,90d,2026-12-17,2026-09-18,4,5,1,available
-Amazon,90d,2026-12-17,2026-09-18,7,7,0,available
-Meta,90d,2026-12-17,2026-09-18,11,12,1,available
-NVIDIA,90d,2026-12-17,2026-09-18,5,3,-2,available
-Broadcom,90d,2026-12-17,2026-09-18,9,11,2,available
-Tesla,90d,2026-12-17,2026-09-18,13,15,2,available
-Micron,90d,2026-12-17,2026-09-18,17,16,-1,available
-TSMC,90d,2026-12-17,2026-09-18,10,8,-2,available
-SpaceX,90d,2026-12-17,2026-09-18,8,10,2,available
-Saudi Aramco,90d,2026-12-17,2026-09-18,12,13,1,available
-Berkshire Hathaway Class B,90d,2026-12-17,2026-09-18,15,17,2,available
-JPMorgan,90d,2026-12-17,2026-09-18,19,19,0,available
-Visa,90d,2026-12-17,2026-09-18,20,20,0,available
-Bitcoin,365d,2026-12-17,2025-12-17,18,9,-9,available
-Switzerland M0,365d,2026-12-17,2025-12-17,21,19,-2,available
-UK M0,365d,2026-12-17,2025-12-17,16,15,-1,available
-US M0,365d,2026-12-17,2025-12-17,2,2,0,available
-Total Silver Market,365d,2026-12-17,2025-12-17,14,8,-6,available
-Total Gold Market,365d,2026-12-17,2025-12-17,1,1,0,available
-Apple,365d,2026-12-17,2025-12-17,3,4,1,available
-Microsoft,365d,2026-12-17,2025-12-17,6,6,0,available
-Alphabet,365d,2026-12-17,2025-12-17,4,5,1,available
-Amazon,365d,2026-12-17,2025-12-17,7,7,0,available
-Meta,365d,2026-12-17,2025-12-17,11,10,-1,available
-NVIDIA,365d,2026-12-17,2025-12-17,5,3,-2,available
-Broadcom,365d,2026-12-17,2025-12-17,9,12,3,available
-Tesla,365d,2026-12-17,2025-12-17,13,11,-2,available
-Micron,365d,2026-12-17,2025-12-17,17,20,3,available
-TSMC,365d,2026-12-17,2025-12-17,10,14,4,available
-SpaceX,365d,2026-12-17,2025-12-17,8,,,missing_baseline
-Saudi Aramco,365d,2026-12-17,2025-12-17,12,13,1,available
-Berkshire Hathaway Class B,365d,2026-12-17,2025-12-17,15,16,1,available
-JPMorgan,365d,2026-12-17,2025-12-17,19,17,-2,available
-Visa,365d,2026-12-17,2025-12-17,20,18,-2,available
+Bitcoin,daily,2026-12-18,2026-12-17,17,17,0,available
+Switzerland M0,daily,2026-12-18,2026-12-17,21,20,-1,available
+UK M0,daily,2026-12-18,2026-12-17,16,15,-1,available
+US M0,daily,2026-12-18,2026-12-17,2,2,0,available
+Total Silver Market,daily,2026-12-18,2026-12-17,14,13,-1,available
+Total Gold Market,daily,2026-12-18,2026-12-17,1,1,0,available
+Apple,daily,2026-12-18,2026-12-17,3,3,0,available
+Microsoft,daily,2026-12-18,2026-12-17,6,6,0,available
+Alphabet,daily,2026-12-18,2026-12-17,4,4,0,available
+Amazon,daily,2026-12-18,2026-12-17,7,7,0,available
+Meta,daily,2026-12-18,2026-12-17,11,11,0,available
+NVIDIA,daily,2026-12-18,2026-12-17,5,5,0,available
+Broadcom,daily,2026-12-18,2026-12-17,9,9,0,available
+Tesla,daily,2026-12-18,2026-12-17,13,12,-1,available
+Micron,daily,2026-12-18,2026-12-17,18,16,-2,available
+TSMC,daily,2026-12-18,2026-12-17,10,10,0,available
+SpaceX,daily,2026-12-18,2026-12-17,8,8,0,available
+Saudi Aramco,daily,2026-12-18,2026-12-17,12,,,missing_baseline
+Berkshire Hathaway Class B,daily,2026-12-18,2026-12-17,15,14,-1,available
+JPMorgan,daily,2026-12-18,2026-12-17,19,18,-1,available
+Visa,daily,2026-12-18,2026-12-17,20,19,-1,available
+Bitcoin,wtd,2026-12-18,2026-12-13,17,16,-1,available
+Switzerland M0,wtd,2026-12-18,2026-12-13,21,20,-1,available
+UK M0,wtd,2026-12-18,2026-12-13,16,15,-1,available
+US M0,wtd,2026-12-18,2026-12-13,2,2,0,available
+Total Silver Market,wtd,2026-12-18,2026-12-13,14,13,-1,available
+Total Gold Market,wtd,2026-12-18,2026-12-13,1,1,0,available
+Apple,wtd,2026-12-18,2026-12-13,3,3,0,available
+Microsoft,wtd,2026-12-18,2026-12-13,6,5,-1,available
+Alphabet,wtd,2026-12-18,2026-12-13,4,4,0,available
+Amazon,wtd,2026-12-18,2026-12-13,7,7,0,available
+Meta,wtd,2026-12-18,2026-12-13,11,9,-2,available
+NVIDIA,wtd,2026-12-18,2026-12-13,5,6,1,available
+Broadcom,wtd,2026-12-18,2026-12-13,9,11,2,available
+Tesla,wtd,2026-12-18,2026-12-13,13,12,-1,available
+Micron,wtd,2026-12-18,2026-12-13,18,17,-1,available
+TSMC,wtd,2026-12-18,2026-12-13,10,10,0,available
+SpaceX,wtd,2026-12-18,2026-12-13,8,8,0,available
+Saudi Aramco,wtd,2026-12-18,2026-12-13,12,,,missing_baseline
+Berkshire Hathaway Class B,wtd,2026-12-18,2026-12-13,15,14,-1,available
+JPMorgan,wtd,2026-12-18,2026-12-13,19,18,-1,available
+Visa,wtd,2026-12-18,2026-12-13,20,19,-1,available
+Bitcoin,qtd,2026-12-18,2026-09-30,17,14,-3,available
+Switzerland M0,qtd,2026-12-18,2026-09-30,21,21,0,available
+UK M0,qtd,2026-12-18,2026-09-30,16,17,1,available
+US M0,qtd,2026-12-18,2026-09-30,2,2,0,available
+Total Silver Market,qtd,2026-12-18,2026-09-30,14,10,-4,available
+Total Gold Market,qtd,2026-12-18,2026-09-30,1,1,0,available
+Apple,qtd,2026-12-18,2026-09-30,3,4,1,available
+Microsoft,qtd,2026-12-18,2026-09-30,6,6,0,available
+Alphabet,qtd,2026-12-18,2026-09-30,4,5,1,available
+Amazon,qtd,2026-12-18,2026-09-30,7,7,0,available
+Meta,qtd,2026-12-18,2026-09-30,11,11,0,available
+NVIDIA,qtd,2026-12-18,2026-09-30,5,3,-2,available
+Broadcom,qtd,2026-12-18,2026-09-30,9,12,3,available
+Tesla,qtd,2026-12-18,2026-09-30,13,15,2,available
+Micron,qtd,2026-12-18,2026-09-30,18,16,-2,available
+TSMC,qtd,2026-12-18,2026-09-30,10,8,-2,available
+SpaceX,qtd,2026-12-18,2026-09-30,8,9,1,available
+Saudi Aramco,qtd,2026-12-18,2026-09-30,12,13,1,available
+Berkshire Hathaway Class B,qtd,2026-12-18,2026-09-30,15,18,3,available
+JPMorgan,qtd,2026-12-18,2026-09-30,19,19,0,available
+Visa,qtd,2026-12-18,2026-09-30,20,20,0,available
+Bitcoin,ytd,2026-12-18,2025-12-31,17,9,-8,available
+Switzerland M0,ytd,2026-12-18,2025-12-31,21,19,-2,available
+UK M0,ytd,2026-12-18,2025-12-31,16,15,-1,available
+US M0,ytd,2026-12-18,2025-12-31,2,2,0,available
+Total Silver Market,ytd,2026-12-18,2025-12-31,14,8,-6,available
+Total Gold Market,ytd,2026-12-18,2025-12-31,1,1,0,available
+Apple,ytd,2026-12-18,2025-12-31,3,4,1,available
+Microsoft,ytd,2026-12-18,2025-12-31,6,6,0,available
+Alphabet,ytd,2026-12-18,2025-12-31,4,5,1,available
+Amazon,ytd,2026-12-18,2025-12-31,7,7,0,available
+Meta,ytd,2026-12-18,2025-12-31,11,10,-1,available
+NVIDIA,ytd,2026-12-18,2025-12-31,5,3,-2,available
+Broadcom,ytd,2026-12-18,2025-12-31,9,11,2,available
+Tesla,ytd,2026-12-18,2025-12-31,13,14,1,available
+Micron,ytd,2026-12-18,2025-12-31,18,20,2,available
+TSMC,ytd,2026-12-18,2025-12-31,10,12,2,available
+SpaceX,ytd,2026-12-18,2025-12-31,8,,,missing_baseline
+Saudi Aramco,ytd,2026-12-18,2025-12-31,12,13,1,available
+Berkshire Hathaway Class B,ytd,2026-12-18,2025-12-31,15,16,1,available
+JPMorgan,ytd,2026-12-18,2025-12-31,19,17,-2,available
+Visa,ytd,2026-12-18,2025-12-31,20,18,-2,available
+Bitcoin,7d,2026-12-18,2026-12-11,17,16,-1,available
+Switzerland M0,7d,2026-12-18,2026-12-11,21,20,-1,available
+UK M0,7d,2026-12-18,2026-12-11,16,15,-1,available
+US M0,7d,2026-12-18,2026-12-11,2,2,0,available
+Total Silver Market,7d,2026-12-18,2026-12-11,14,13,-1,available
+Total Gold Market,7d,2026-12-18,2026-12-11,1,1,0,available
+Apple,7d,2026-12-18,2026-12-11,3,3,0,available
+Microsoft,7d,2026-12-18,2026-12-11,6,5,-1,available
+Alphabet,7d,2026-12-18,2026-12-11,4,4,0,available
+Amazon,7d,2026-12-18,2026-12-11,7,7,0,available
+Meta,7d,2026-12-18,2026-12-11,11,9,-2,available
+NVIDIA,7d,2026-12-18,2026-12-11,5,6,1,available
+Broadcom,7d,2026-12-18,2026-12-11,9,11,2,available
+Tesla,7d,2026-12-18,2026-12-11,13,12,-1,available
+Micron,7d,2026-12-18,2026-12-11,18,17,-1,available
+TSMC,7d,2026-12-18,2026-12-11,10,10,0,available
+SpaceX,7d,2026-12-18,2026-12-11,8,8,0,available
+Saudi Aramco,7d,2026-12-18,2026-12-11,12,,,missing_baseline
+Berkshire Hathaway Class B,7d,2026-12-18,2026-12-11,15,14,-1,available
+JPMorgan,7d,2026-12-18,2026-12-11,19,18,-1,available
+Visa,7d,2026-12-18,2026-12-11,20,19,-1,available
+Bitcoin,30d,2026-12-18,2026-11-18,17,14,-3,available
+Switzerland M0,30d,2026-12-18,2026-11-18,21,20,-1,available
+UK M0,30d,2026-12-18,2026-11-18,16,16,0,available
+US M0,30d,2026-12-18,2026-11-18,2,2,0,available
+Total Silver Market,30d,2026-12-18,2026-11-18,14,13,-1,available
+Total Gold Market,30d,2026-12-18,2026-11-18,1,1,0,available
+Apple,30d,2026-12-18,2026-11-18,3,3,0,available
+Microsoft,30d,2026-12-18,2026-11-18,6,4,-2,available
+Alphabet,30d,2026-12-18,2026-11-18,4,6,2,available
+Amazon,30d,2026-12-18,2026-11-18,7,7,0,available
+Meta,30d,2026-12-18,2026-11-18,11,11,0,available
+NVIDIA,30d,2026-12-18,2026-11-18,5,5,0,available
+Broadcom,30d,2026-12-18,2026-11-18,9,10,1,available
+Tesla,30d,2026-12-18,2026-11-18,13,12,-1,available
+Micron,30d,2026-12-18,2026-11-18,18,18,0,available
+TSMC,30d,2026-12-18,2026-11-18,10,9,-1,available
+SpaceX,30d,2026-12-18,2026-11-18,8,8,0,available
+Saudi Aramco,30d,2026-12-18,2026-11-18,12,,,missing_baseline
+Berkshire Hathaway Class B,30d,2026-12-18,2026-11-18,15,15,0,available
+JPMorgan,30d,2026-12-18,2026-11-18,19,17,-2,available
+Visa,30d,2026-12-18,2026-11-18,20,19,-1,available
+Bitcoin,90d,2026-12-18,2026-09-19,17,14,-3,available
+Switzerland M0,90d,2026-12-18,2026-09-19,21,21,0,available
+UK M0,90d,2026-12-18,2026-09-19,16,18,2,available
+US M0,90d,2026-12-18,2026-09-19,2,2,0,available
+Total Silver Market,90d,2026-12-18,2026-09-19,14,9,-5,available
+Total Gold Market,90d,2026-12-18,2026-09-19,1,1,0,available
+Apple,90d,2026-12-18,2026-09-19,3,4,1,available
+Microsoft,90d,2026-12-18,2026-09-19,6,6,0,available
+Alphabet,90d,2026-12-18,2026-09-19,4,5,1,available
+Amazon,90d,2026-12-18,2026-09-19,7,7,0,available
+Meta,90d,2026-12-18,2026-09-19,11,12,1,available
+NVIDIA,90d,2026-12-18,2026-09-19,5,3,-2,available
+Broadcom,90d,2026-12-18,2026-09-19,9,11,2,available
+Tesla,90d,2026-12-18,2026-09-19,13,15,2,available
+Micron,90d,2026-12-18,2026-09-19,18,16,-2,available
+TSMC,90d,2026-12-18,2026-09-19,10,8,-2,available
+SpaceX,90d,2026-12-18,2026-09-19,8,10,2,available
+Saudi Aramco,90d,2026-12-18,2026-09-19,12,13,1,available
+Berkshire Hathaway Class B,90d,2026-12-18,2026-09-19,15,17,2,available
+JPMorgan,90d,2026-12-18,2026-09-19,19,19,0,available
+Visa,90d,2026-12-18,2026-09-19,20,20,0,available
+Bitcoin,365d,2026-12-18,2025-12-18,17,9,-8,available
+Switzerland M0,365d,2026-12-18,2025-12-18,21,19,-2,available
+UK M0,365d,2026-12-18,2025-12-18,16,15,-1,available
+US M0,365d,2026-12-18,2025-12-18,2,2,0,available
+Total Silver Market,365d,2026-12-18,2025-12-18,14,8,-6,available
+Total Gold Market,365d,2026-12-18,2025-12-18,1,1,0,available
+Apple,365d,2026-12-18,2025-12-18,3,4,1,available
+Microsoft,365d,2026-12-18,2025-12-18,6,6,0,available
+Alphabet,365d,2026-12-18,2025-12-18,4,5,1,available
+Amazon,365d,2026-12-18,2025-12-18,7,7,0,available
+Meta,365d,2026-12-18,2025-12-18,11,10,-1,available
+NVIDIA,365d,2026-12-18,2025-12-18,5,3,-2,available
+Broadcom,365d,2026-12-18,2025-12-18,9,12,3,available
+Tesla,365d,2026-12-18,2025-12-18,13,11,-2,available
+Micron,365d,2026-12-18,2025-12-18,18,20,2,available
+TSMC,365d,2026-12-18,2025-12-18,10,14,4,available
+SpaceX,365d,2026-12-18,2025-12-18,8,,,missing_baseline
+Saudi Aramco,365d,2026-12-18,2025-12-18,12,13,1,available
+Berkshire Hathaway Class B,365d,2026-12-18,2025-12-18,15,16,1,available
+JPMorgan,365d,2026-12-18,2025-12-18,19,17,-2,available
+Visa,365d,2026-12-18,2025-12-18,20,18,-2,available
