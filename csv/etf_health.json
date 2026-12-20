@@ -36,7 +36,7 @@
     "BTCO": {
       "consecutive_stale_days": 7,
       "errors": {
-        "current": "KeyError: 'units'"
+        "current": "ValueError: BTCO: holdings and prices are dated differently"
       },
       "last_issuer_date": "2026-12-09",
       "last_snapshot_date": "2026-12-09",
@@ -81,10 +81,10 @@
       "status": "ok"
     },
     "IBIT": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-17",
-      "last_snapshot_date": "2026-12-17",
+      "last_issuer_date": "2026-12-18",
+      "last_snapshot_date": "2026-12-18",
       "status": "ok"
     },
     "MSBT": {
@@ -98,9 +98,9 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-19T05:37:31+00:00",
+  "generated_at_utc": "2026-12-20T00:26:24+00:00",
   "other_errors": {},
-  "report_date": "2026-12-18",
+  "report_date": "2026-12-19",
   "schema_version": 1,
   "top5_stale": [
     {
