@@ -1,5 +1,4 @@
 Metric,date,Value
-Bitcoin Price USD,2026-11-19,61858.58
 Bitcoin Price USD,2026-11-20,58918.27
 Bitcoin Price USD,2026-11-21,60245.29
 Bitcoin Price USD,2026-11-22,60993.76
@@ -30,7 +29,7 @@ Bitcoin Price USD,2026-12-16,43908.68
 Bitcoin Price USD,2026-12-17,44790.32
 Bitcoin Price USD,2026-12-18,45706.14
 Bitcoin Price USD,2026-12-19,47127.27
-Bitcoin Market Cap,2026-11-19,1244243457008
+Bitcoin Price USD,2026-12-20,46235.56
 Bitcoin Market Cap,2026-11-20,1185127993443
 Bitcoin Market Cap,2026-11-21,1211851583368
 Bitcoin Market Cap,2026-11-22,1226937582030
@@ -61,7 +60,7 @@ Bitcoin Market Cap,2026-12-16,883718078229
 Bitcoin Market Cap,2026-12-17,901479981660
 Bitcoin Market Cap,2026-12-18,919929242543
 Bitcoin Market Cap,2026-12-19,948551968125
-Sats Per Dollar,2026-11-19,1616.590617
+Bitcoin Market Cap,2026-12-20,930623766051
 Sats Per Dollar,2026-11-20,1697.2664
 Sats Per Dollar,2026-11-21,1659.880797
 Sats Per Dollar,2026-11-22,1639.511976
@@ -92,7 +91,7 @@ Sats Per Dollar,2026-12-16,2277.454025
 Sats Per Dollar,2026-12-17,2232.625264
 Sats Per Dollar,2026-12-18,2187.889855
 Sats Per Dollar,2026-12-19,2121.913703
-Bitcoin Supply,2026-11-19,20114322.98
+Sats Per Dollar,2026-12-20,2162.837435
 Bitcoin Supply,2026-11-20,20114779.23
 Bitcoin Supply,2026-11-21,20115291.72
 Bitcoin Supply,2026-11-22,20115788.6
@@ -123,7 +122,7 @@ Bitcoin Supply,2026-12-16,20126272.94
 Bitcoin Supply,2026-12-17,20126669.82
 Bitcoin Supply,2026-12-18,20127038.57
 Bitcoin Supply,2026-12-19,20127454.19
-Bitcoin Miner Revenue,2026-11-19,30342286.85
+Bitcoin Supply,2026-12-20,20127879.19
 Bitcoin Miner Revenue,2026-11-20,27950471.89
 Bitcoin Miner Revenue,2026-11-21,30205379.25
 Bitcoin Miner Revenue,2026-11-22,30023534.57
@@ -154,7 +153,7 @@ Bitcoin Miner Revenue,2026-12-16,19636946.2
 Bitcoin Miner Revenue,2026-12-17,18099954.05
 Bitcoin Miner Revenue,2026-12-18,16731791.31
 Bitcoin Miner Revenue,2026-12-19,19611490.45
-Bitcoin Transaction Volume,2026-11-19,70698345756
+Bitcoin Miner Revenue,2026-12-20,19851103.23
 Bitcoin Transaction Volume,2026-11-20,85554215822
 Bitcoin Transaction Volume,2026-11-21,75151023718
 Bitcoin Transaction Volume,2026-11-22,53304848884
@@ -185,3 +184,4 @@ Bitcoin Transaction Volume,2026-12-16,55207309582
 Bitcoin Transaction Volume,2026-12-17,65749580813
 Bitcoin Transaction Volume,2026-12-18,47027613942
 Bitcoin Transaction Volume,2026-12-19,25139401693
+Bitcoin Transaction Volume,2026-12-20,31838619105

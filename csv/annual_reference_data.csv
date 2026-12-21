@@ -62,90 +62,90 @@ world_internet_users,2001,503744830,people,Our World in Data (ITU),https://ourwo
 world_internet_users,2002,666635970,people,Our World in Data (ITU),https://ourworldindata.org/grapher/number-of-internet-users,,
 world_internet_users,2003,783017900,people,Our World in Data (ITU),https://ourworldindata.org/grapher/number-of-internet-users,,
 world_internet_users,2004,915793860,people,Our World in Data (ITU),https://ourworldindata.org/grapher/number-of-internet-users,,
-world_internet_users_pct,2005,15.7,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2006,17.4,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2007,20.4,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2008,22.9,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2009,25.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2010,28.6,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2011,31,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2012,33.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2013,35.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2014,37.6,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2015,40,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2016,43.8,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2017,46.6,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2018,49.7,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2019,53.9,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2020,60.3,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2021,64,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2022,67.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2023,70.2,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2024,72.3,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_internet_users_pct,2025,74.1,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-20
-world_population,1960,3021512598,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1961,3062768116,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1962,3117377187,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1963,3184068049,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1964,3251249170,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1965,3318979339,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1966,3389042165,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1967,3458932230,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1968,3530576858,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1969,3604694154,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1970,3680493750,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1971,3758515396,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1972,3834344106,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1973,3910968734,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1974,3987189380,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1975,4061959990,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1976,4135641334,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1977,4208837520,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1978,4283309396,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1979,4359930896,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1980,4437473406,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1981,4516792587,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1982,4599385851,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1983,4682734714,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1984,4765813206,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1985,4850494236,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1986,4937450923,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1987,5026757229,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1988,5116882754,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1989,5207360298,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1990,5298942621,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1991,5388182824,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1992,5476801844,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1993,5564438564,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1994,5650515292,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1995,5736188361,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1996,5822314460,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1997,5908166296,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1998,5993711236,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,1999,6078044092,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2000,6161497476,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2001,6244705107,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2002,6327136548,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2003,6409321563,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2004,6492379354,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2005,6575490744,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2006,6659606683,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2007,6744059153,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2008,6830102408,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2009,6916197919,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2010,7000958339,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2011,7086820373,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2012,7176609206,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2013,7265492765,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2014,7353579155,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2015,7441161250,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2016,7528354948,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2017,7613964658,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2018,7696341789,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2019,7777340579,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2020,7853924528,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2021,7919937187,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2022,7989371865,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2023,8064119179,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2024,8142081411,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
-world_population,2025,8216360214,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-20
+world_internet_users_pct,2005,15.7,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2006,17.4,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2007,20.4,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2008,22.9,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2009,25.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2010,28.6,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2011,31,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2012,33.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2013,35.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2014,37.6,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2015,40,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2016,43.8,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2017,46.6,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2018,49.7,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2019,53.9,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2020,60.3,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2021,64,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2022,67.5,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2023,70.2,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2024,72.3,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_internet_users_pct,2025,74.1,% of population,World Bank (ITU),https://data.worldbank.org/indicator/IT.NET.USER.ZS,,2026-12-21
+world_population,1960,3021512598,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1961,3062768116,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1962,3117377187,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1963,3184068049,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1964,3251249170,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1965,3318979339,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1966,3389042165,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1967,3458932230,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1968,3530576858,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1969,3604694154,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1970,3680493750,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1971,3758515396,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1972,3834344106,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1973,3910968734,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1974,3987189380,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1975,4061959990,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1976,4135641334,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1977,4208837520,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1978,4283309396,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1979,4359930896,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1980,4437473406,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1981,4516792587,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1982,4599385851,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1983,4682734714,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1984,4765813206,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1985,4850494236,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1986,4937450923,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1987,5026757229,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1988,5116882754,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1989,5207360298,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1990,5298942621,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1991,5388182824,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1992,5476801844,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1993,5564438564,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1994,5650515292,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1995,5736188361,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1996,5822314460,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1997,5908166296,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1998,5993711236,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,1999,6078044092,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2000,6161497476,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2001,6244705107,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2002,6327136548,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2003,6409321563,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2004,6492379354,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2005,6575490744,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2006,6659606683,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2007,6744059153,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2008,6830102408,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2009,6916197919,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2010,7000958339,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2011,7086820373,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2012,7176609206,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2013,7265492765,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2014,7353579155,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2015,7441161250,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2016,7528354948,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2017,7613964658,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2018,7696341789,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2019,7777340579,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2020,7853924528,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2021,7919937187,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2022,7989371865,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2023,8064119179,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2024,8142081411,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
+world_population,2025,8216360214,people,World Bank,https://data.worldbank.org/indicator/SP.POP.TOTL,,2026-12-21
