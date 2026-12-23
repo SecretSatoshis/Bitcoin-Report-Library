@@ -9,17 +9,17 @@ Apple,daily,2026-12-22,2026-12-21,3,3,0,available
 Microsoft,daily,2026-12-22,2026-12-21,5,5,0,available
 Alphabet,daily,2026-12-22,2026-12-21,4,4,0,available
 Amazon,daily,2026-12-22,2026-12-21,7,7,0,available
-Meta,daily,2026-12-22,2026-12-21,9,11,2,available
+Meta,daily,2026-12-22,2026-12-21,11,11,0,available
 NVIDIA,daily,2026-12-22,2026-12-21,6,6,0,available
-Broadcom,daily,2026-12-22,2026-12-21,10,9,-1,available
+Broadcom,daily,2026-12-22,2026-12-21,9,9,0,available
 Tesla,daily,2026-12-22,2026-12-21,13,12,-1,available
 Micron,daily,2026-12-22,2026-12-21,18,16,-2,available
-TSMC,daily,2026-12-22,2026-12-21,11,10,-1,available
+TSMC,daily,2026-12-22,2026-12-21,10,10,0,available
 SpaceX,daily,2026-12-22,2026-12-21,8,8,0,available
 Saudi Aramco,daily,2026-12-22,2026-12-21,12,,,missing_baseline
 Berkshire Hathaway Class B,daily,2026-12-22,2026-12-21,15,14,-1,available
-JPMorgan,daily,2026-12-22,2026-12-21,20,18,-2,available
-Visa,daily,2026-12-22,2026-12-21,19,19,0,available
+JPMorgan,daily,2026-12-22,2026-12-21,19,18,-1,available
+Visa,daily,2026-12-22,2026-12-21,20,19,-1,available
 Bitcoin,wtd,2026-12-22,2026-12-20,17,16,-1,available
 Switzerland M0,wtd,2026-12-22,2026-12-20,21,20,-1,available
 UK M0,wtd,2026-12-22,2026-12-20,16,15,-1,available
@@ -30,17 +30,17 @@ Apple,wtd,2026-12-22,2026-12-20,3,3,0,available
 Microsoft,wtd,2026-12-22,2026-12-20,5,6,1,available
 Alphabet,wtd,2026-12-22,2026-12-20,4,4,0,available
 Amazon,wtd,2026-12-22,2026-12-20,7,7,0,available
-Meta,wtd,2026-12-22,2026-12-20,9,11,2,available
+Meta,wtd,2026-12-22,2026-12-20,11,11,0,available
 NVIDIA,wtd,2026-12-22,2026-12-20,6,5,-1,available
-Broadcom,wtd,2026-12-22,2026-12-20,10,9,-1,available
+Broadcom,wtd,2026-12-22,2026-12-20,9,9,0,available
 Tesla,wtd,2026-12-22,2026-12-20,13,12,-1,available
 Micron,wtd,2026-12-22,2026-12-20,18,17,-1,available
-TSMC,wtd,2026-12-22,2026-12-20,11,10,-1,available
+TSMC,wtd,2026-12-22,2026-12-20,10,10,0,available
 SpaceX,wtd,2026-12-22,2026-12-20,8,8,0,available
 Saudi Aramco,wtd,2026-12-22,2026-12-20,12,,,missing_baseline
 Berkshire Hathaway Class B,wtd,2026-12-22,2026-12-20,15,14,-1,available
-JPMorgan,wtd,2026-12-22,2026-12-20,20,18,-2,available
-Visa,wtd,2026-12-22,2026-12-20,19,19,0,available
+JPMorgan,wtd,2026-12-22,2026-12-20,19,18,-1,available
+Visa,wtd,2026-12-22,2026-12-20,20,19,-1,available
 Bitcoin,qtd,2026-12-22,2026-09-30,17,14,-3,available
 Switzerland M0,qtd,2026-12-22,2026-09-30,21,21,0,available
 UK M0,qtd,2026-12-22,2026-09-30,16,17,1,available
@@ -51,17 +51,17 @@ Apple,qtd,2026-12-22,2026-09-30,3,4,1,available
 Microsoft,qtd,2026-12-22,2026-09-30,5,6,1,available
 Alphabet,qtd,2026-12-22,2026-09-30,4,5,1,available
 Amazon,qtd,2026-12-22,2026-09-30,7,7,0,available
-Meta,qtd,2026-12-22,2026-09-30,9,11,2,available
+Meta,qtd,2026-12-22,2026-09-30,11,11,0,available
 NVIDIA,qtd,2026-12-22,2026-09-30,6,3,-3,available
-Broadcom,qtd,2026-12-22,2026-09-30,10,12,2,available
+Broadcom,qtd,2026-12-22,2026-09-30,9,12,3,available
 Tesla,qtd,2026-12-22,2026-09-30,13,15,2,available
 Micron,qtd,2026-12-22,2026-09-30,18,16,-2,available
-TSMC,qtd,2026-12-22,2026-09-30,11,8,-3,available
+TSMC,qtd,2026-12-22,2026-09-30,10,8,-2,available
 SpaceX,qtd,2026-12-22,2026-09-30,8,9,1,available
 Saudi Aramco,qtd,2026-12-22,2026-09-30,12,13,1,available
 Berkshire Hathaway Class B,qtd,2026-12-22,2026-09-30,15,18,3,available
-JPMorgan,qtd,2026-12-22,2026-09-30,20,19,-1,available
-Visa,qtd,2026-12-22,2026-09-30,19,20,1,available
+JPMorgan,qtd,2026-12-22,2026-09-30,19,19,0,available
+Visa,qtd,2026-12-22,2026-09-30,20,20,0,available
 Bitcoin,ytd,2026-12-22,2025-12-31,17,9,-8,available
 Switzerland M0,ytd,2026-12-22,2025-12-31,21,19,-2,available
 UK M0,ytd,2026-12-22,2025-12-31,16,15,-1,available
@@ -72,17 +72,17 @@ Apple,ytd,2026-12-22,2025-12-31,3,4,1,available
 Microsoft,ytd,2026-12-22,2025-12-31,5,6,1,available
 Alphabet,ytd,2026-12-22,2025-12-31,4,5,1,available
 Amazon,ytd,2026-12-22,2025-12-31,7,7,0,available
-Meta,ytd,2026-12-22,2025-12-31,9,10,1,available
+Meta,ytd,2026-12-22,2025-12-31,11,10,-1,available
 NVIDIA,ytd,2026-12-22,2025-12-31,6,3,-3,available
-Broadcom,ytd,2026-12-22,2025-12-31,10,11,1,available
+Broadcom,ytd,2026-12-22,2025-12-31,9,11,2,available
 Tesla,ytd,2026-12-22,2025-12-31,13,14,1,available
 Micron,ytd,2026-12-22,2025-12-31,18,20,2,available
-TSMC,ytd,2026-12-22,2025-12-31,11,12,1,available
+TSMC,ytd,2026-12-22,2025-12-31,10,12,2,available
 SpaceX,ytd,2026-12-22,2025-12-31,8,,,missing_baseline
 Saudi Aramco,ytd,2026-12-22,2025-12-31,12,13,1,available
 Berkshire Hathaway Class B,ytd,2026-12-22,2025-12-31,15,16,1,available
-JPMorgan,ytd,2026-12-22,2025-12-31,20,17,-3,available
-Visa,ytd,2026-12-22,2025-12-31,19,18,-1,available
+JPMorgan,ytd,2026-12-22,2025-12-31,19,17,-2,available
+Visa,ytd,2026-12-22,2025-12-31,20,18,-2,available
 Bitcoin,7d,2026-12-22,2026-12-15,17,16,-1,available
 Switzerland M0,7d,2026-12-22,2026-12-15,21,20,-1,available
 UK M0,7d,2026-12-22,2026-12-15,16,15,-1,available
@@ -93,17 +93,17 @@ Apple,7d,2026-12-22,2026-12-15,3,3,0,available
 Microsoft,7d,2026-12-22,2026-12-15,5,5,0,available
 Alphabet,7d,2026-12-22,2026-12-15,4,4,0,available
 Amazon,7d,2026-12-22,2026-12-15,7,7,0,available
-Meta,7d,2026-12-22,2026-12-15,9,9,0,available
+Meta,7d,2026-12-22,2026-12-15,11,9,-2,available
 NVIDIA,7d,2026-12-22,2026-12-15,6,6,0,available
-Broadcom,7d,2026-12-22,2026-12-15,10,10,0,available
+Broadcom,7d,2026-12-22,2026-12-15,9,10,1,available
 Tesla,7d,2026-12-22,2026-12-15,13,12,-1,available
 Micron,7d,2026-12-22,2026-12-15,18,17,-1,available
-TSMC,7d,2026-12-22,2026-12-15,11,11,0,available
+TSMC,7d,2026-12-22,2026-12-15,10,11,1,available
 SpaceX,7d,2026-12-22,2026-12-15,8,8,0,available
 Saudi Aramco,7d,2026-12-22,2026-12-15,12,,,missing_baseline
 Berkshire Hathaway Class B,7d,2026-12-22,2026-12-15,15,14,-1,available
-JPMorgan,7d,2026-12-22,2026-12-15,20,19,-1,available
-Visa,7d,2026-12-22,2026-12-15,19,18,-1,available
+JPMorgan,7d,2026-12-22,2026-12-15,19,19,0,available
+Visa,7d,2026-12-22,2026-12-15,20,18,-2,available
 Bitcoin,30d,2026-12-22,2026-11-22,17,14,-3,available
 Switzerland M0,30d,2026-12-22,2026-11-22,21,20,-1,available
 UK M0,30d,2026-12-22,2026-11-22,16,16,0,available
@@ -114,17 +114,17 @@ Apple,30d,2026-12-22,2026-11-22,3,3,0,available
 Microsoft,30d,2026-12-22,2026-11-22,5,4,-1,available
 Alphabet,30d,2026-12-22,2026-11-22,4,5,1,available
 Amazon,30d,2026-12-22,2026-11-22,7,7,0,available
-Meta,30d,2026-12-22,2026-11-22,9,11,2,available
+Meta,30d,2026-12-22,2026-11-22,11,11,0,available
 NVIDIA,30d,2026-12-22,2026-11-22,6,6,0,available
-Broadcom,30d,2026-12-22,2026-11-22,10,10,0,available
+Broadcom,30d,2026-12-22,2026-11-22,9,10,1,available
 Tesla,30d,2026-12-22,2026-11-22,13,12,-1,available
 Micron,30d,2026-12-22,2026-11-22,18,19,1,available
-TSMC,30d,2026-12-22,2026-11-22,11,9,-2,available
+TSMC,30d,2026-12-22,2026-11-22,10,9,-1,available
 SpaceX,30d,2026-12-22,2026-11-22,8,8,0,available
 Saudi Aramco,30d,2026-12-22,2026-11-22,12,,,missing_baseline
 Berkshire Hathaway Class B,30d,2026-12-22,2026-11-22,15,15,0,available
-JPMorgan,30d,2026-12-22,2026-11-22,20,17,-3,available
-Visa,30d,2026-12-22,2026-11-22,19,18,-1,available
+JPMorgan,30d,2026-12-22,2026-11-22,19,17,-2,available
+Visa,30d,2026-12-22,2026-11-22,20,18,-2,available
 Bitcoin,90d,2026-12-22,2026-09-23,17,14,-3,available
 Switzerland M0,90d,2026-12-22,2026-09-23,21,21,0,available
 UK M0,90d,2026-12-22,2026-09-23,16,17,1,available
@@ -135,17 +135,17 @@ Apple,90d,2026-12-22,2026-09-23,3,4,1,available
 Microsoft,90d,2026-12-22,2026-09-23,5,6,1,available
 Alphabet,90d,2026-12-22,2026-09-23,4,5,1,available
 Amazon,90d,2026-12-22,2026-09-23,7,7,0,available
-Meta,90d,2026-12-22,2026-09-23,9,11,2,available
+Meta,90d,2026-12-22,2026-09-23,11,11,0,available
 NVIDIA,90d,2026-12-22,2026-09-23,6,3,-3,available
-Broadcom,90d,2026-12-22,2026-09-23,10,13,3,available
+Broadcom,90d,2026-12-22,2026-09-23,9,13,4,available
 Tesla,90d,2026-12-22,2026-09-23,13,15,2,available
 Micron,90d,2026-12-22,2026-09-23,18,16,-2,available
-TSMC,90d,2026-12-22,2026-09-23,11,8,-3,available
+TSMC,90d,2026-12-22,2026-09-23,10,8,-2,available
 SpaceX,90d,2026-12-22,2026-09-23,8,10,2,available
 Saudi Aramco,90d,2026-12-22,2026-09-23,12,12,0,available
 Berkshire Hathaway Class B,90d,2026-12-22,2026-09-23,15,18,3,available
-JPMorgan,90d,2026-12-22,2026-09-23,20,19,-1,available
-Visa,90d,2026-12-22,2026-09-23,19,20,1,available
+JPMorgan,90d,2026-12-22,2026-09-23,19,19,0,available
+Visa,90d,2026-12-22,2026-09-23,20,20,0,available
 Bitcoin,365d,2026-12-22,2025-12-22,17,9,-8,available
 Switzerland M0,365d,2026-12-22,2025-12-22,21,19,-2,available
 UK M0,365d,2026-12-22,2025-12-22,16,15,-1,available
@@ -156,14 +156,14 @@ Apple,365d,2026-12-22,2025-12-22,3,4,1,available
 Microsoft,365d,2026-12-22,2025-12-22,5,6,1,available
 Alphabet,365d,2026-12-22,2025-12-22,4,5,1,available
 Amazon,365d,2026-12-22,2025-12-22,7,7,0,available
-Meta,365d,2026-12-22,2025-12-22,9,10,1,available
+Meta,365d,2026-12-22,2025-12-22,11,10,-1,available
 NVIDIA,365d,2026-12-22,2025-12-22,6,3,-3,available
-Broadcom,365d,2026-12-22,2025-12-22,10,12,2,available
+Broadcom,365d,2026-12-22,2025-12-22,9,12,3,available
 Tesla,365d,2026-12-22,2025-12-22,13,11,-2,available
 Micron,365d,2026-12-22,2025-12-22,18,20,2,available
-TSMC,365d,2026-12-22,2025-12-22,11,14,3,available
+TSMC,365d,2026-12-22,2025-12-22,10,14,4,available
 SpaceX,365d,2026-12-22,2025-12-22,8,,,missing_baseline
 Saudi Aramco,365d,2026-12-22,2025-12-22,12,13,1,available
 Berkshire Hathaway Class B,365d,2026-12-22,2025-12-22,15,16,1,available
-JPMorgan,365d,2026-12-22,2025-12-22,20,17,-3,available
-Visa,365d,2026-12-22,2025-12-22,19,18,-1,available
+JPMorgan,365d,2026-12-22,2025-12-22,19,17,-2,available
+Visa,365d,2026-12-22,2025-12-22,20,18,-2,available
