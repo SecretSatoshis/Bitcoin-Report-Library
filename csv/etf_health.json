@@ -1,7 +1,7 @@
 {
   "funds": {
     "ARKB": {
-      "consecutive_stale_days": 6,
+      "consecutive_stale_days": 7,
       "errors": {
         "history": "HTTPError: 410 Client Error: Gone for url: https://api.secondary.21shares.com/api/product_valuation_history/ARKB"
       },
@@ -10,7 +10,7 @@
       "status": "error"
     },
     "BITB": {
-      "consecutive_stale_days": 20,
+      "consecutive_stale_days": 21,
       "errors": {
         "current": "ValueError: page data has no 'walletBalances'",
         "nav_history": "ValueError: page data has no 'navMarketPrice'"
@@ -22,19 +22,19 @@
     "BRRR": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-21",
-      "last_snapshot_date": "2026-12-21",
+      "last_issuer_date": "2026-12-22",
+      "last_snapshot_date": "2026-12-22",
       "status": "ok"
     },
     "BTC": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-21",
-      "last_snapshot_date": "2026-12-22",
+      "last_issuer_date": "2026-12-22",
+      "last_snapshot_date": "2026-12-23",
       "status": "ok"
     },
     "BTCO": {
-      "consecutive_stale_days": 9,
+      "consecutive_stale_days": 10,
       "errors": {
         "current": "KeyError: 'units'"
       },
@@ -43,7 +43,7 @@
       "status": "error"
     },
     "BTCW": {
-      "consecutive_stale_days": 59,
+      "consecutive_stale_days": 60,
       "errors": {
         "current": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw",
         "history": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw"
@@ -53,7 +53,7 @@
       "status": "error"
     },
     "EZBC": {
-      "consecutive_stale_days": 0,
+      "consecutive_stale_days": 1,
       "errors": {},
       "last_issuer_date": "2026-12-22",
       "last_snapshot_date": "2026-12-22",
@@ -62,33 +62,33 @@
     "FBTC": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-21",
-      "last_snapshot_date": "2026-12-21",
+      "last_issuer_date": "2026-12-22",
+      "last_snapshot_date": "2026-12-22",
       "status": "ok"
     },
     "GBTC": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-21",
-      "last_snapshot_date": "2026-12-22",
+      "last_issuer_date": "2026-12-22",
+      "last_snapshot_date": "2026-12-23",
       "status": "ok"
     },
     "HODL": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 2,
       "errors": {},
       "last_issuer_date": "2026-12-21",
-      "last_snapshot_date": "2026-12-21",
+      "last_snapshot_date": "2026-12-22",
       "status": "ok"
     },
     "IBIT": {
       "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-21",
-      "last_snapshot_date": "2026-12-21",
+      "last_issuer_date": "2026-12-22",
+      "last_snapshot_date": "2026-12-22",
       "status": "ok"
     },
     "MSBT": {
-      "consecutive_stale_days": 59,
+      "consecutive_stale_days": 60,
       "errors": {
         "current": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/etfTradeDateHoldingsCurrent.json",
         "nav_history": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/historicalNav.json"
@@ -98,13 +98,13 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-23T06:25:00+00:00",
+  "generated_at_utc": "2026-12-24T00:26:46+00:00",
   "other_errors": {},
-  "report_date": "2026-12-22",
+  "report_date": "2026-12-23",
   "schema_version": 1,
   "top5_stale": [
     {
-      "consecutive_stale_days": 20,
+      "consecutive_stale_days": 21,
       "fund": "BITB",
       "last_issuer_date": "2026-11-24"
     }
