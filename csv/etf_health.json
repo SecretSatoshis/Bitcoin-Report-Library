@@ -36,7 +36,7 @@
     "BTCO": {
       "consecutive_stale_days": 11,
       "errors": {
-        "current": "KeyError: 'units'"
+        "current": "ValueError: BTCO: holdings and prices are dated differently"
       },
       "last_issuer_date": "2026-12-09",
       "last_snapshot_date": "2026-12-09",
@@ -53,10 +53,10 @@
       "status": "error"
     },
     "EZBC": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-23",
-      "last_snapshot_date": "2026-12-23",
+      "last_issuer_date": "2026-12-24",
+      "last_snapshot_date": "2026-12-24",
       "status": "ok"
     },
     "FBTC": {
@@ -74,9 +74,9 @@
       "status": "ok"
     },
     "HODL": {
-      "consecutive_stale_days": 2,
+      "consecutive_stale_days": 1,
       "errors": {},
-      "last_issuer_date": "2026-12-22",
+      "last_issuer_date": "2026-12-23",
       "last_snapshot_date": "2026-12-23",
       "status": "ok"
     },
@@ -98,7 +98,7 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2026-12-25T00:26:22+00:00",
+  "generated_at_utc": "2026-12-25T06:46:14+00:00",
   "other_errors": {},
   "report_date": "2026-12-24",
   "schema_version": 1,
