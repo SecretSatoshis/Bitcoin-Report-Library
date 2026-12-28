@@ -130,8 +130,8 @@ def _source_observation_column(value_column: str) -> str:
 def get_brk_ohlc(start: str = "2009-01-03") -> pd.DataFrame:
     """Daily Bitcoin OHLC candles from BRK, indexed by date ("Time").
 
-    Leading all-zero candles from before Bitcoin had a price are dropped. Weekly and
-    monthly candles are built from these in candle_data.
+    Leading null (Bitview v2026.12.4+) or all-zero pre-price candles are dropped.
+    Weekly and monthly candles are built from these in candle_data.
     """
     base_url = "https://bitview.space/api/series"
     index = DAILY_INDEX
@@ -163,12 +163,18 @@ def get_brk_ohlc(start: str = "2009-01-03") -> pd.DataFrame:
                 f"BRK date/OHLC length mismatch: {len(dates)} dates vs {len(ohlc_rows)} rows"
             )
 
-        df = pd.DataFrame(ohlc_rows, columns=OHLC_COLUMNS)
-        df["Time"] = pd.to_datetime(dates)
-        df.set_index("Time", inplace=True)
-        df = df.astype(float)
-        validate_calendar(df.index, f"BRK {index} OHLC")
-        # Drop the all-zero pre-market history; an invalid candle after it still fails.
+        date_index = pd.DatetimeIndex(pd.to_datetime(dates), name="Time")
+        validate_calendar(date_index, f"BRK {index} OHLC")
+        # Bitview v2026.12.4 represents the unpriced history as JSON null rather
+        # than four zeros. Check the full calendar before trimming paired rows.
+        first_available = next((i for i, row in enumerate(ohlc_rows) if row is not None), len(ohlc_rows))
+        if (date_index[:first_available] >= pd.Timestamp("2010-08-16")).any():
+            raise ValueError("BRK OHLC contains a null candle on or after the first priced day")
+        if any(row is None for row in ohlc_rows[first_available:]):
+            raise ValueError("BRK OHLC contains a null candle after the leading unpriced history")
+        df = pd.DataFrame(ohlc_rows[first_available:], columns=OHLC_COLUMNS,
+                          index=date_index[first_available:]).astype(float)
+        # Drop legacy all-zero pre-market history; an invalid candle after it still fails.
         nonzero = df.ne(0).any(axis=1)
         df = df.loc[nonzero.idxmax():] if nonzero.any() else df.iloc[:0]
         assert_ohlc_usable(df, label=f"BRK {index} OHLC")

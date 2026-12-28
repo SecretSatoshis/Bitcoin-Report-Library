@@ -422,6 +422,36 @@ class BrkOhlcContractTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     sources.get_brk_ohlc()
 
+    def test_ohlc_leading_nulls_preserve_first_priced_date_and_values(self):
+        dates = ['2010-08-14', '2010-08-15', '2010-08-16', '2010-08-17']
+        rows = [[0.07, 0.08, 0.06, 0.07], [0.07, 0.09, 0.07, 0.08]]
+        base = dict(index='day1', start=10, end=14)
+        # Both the new Bitview representation and the legacy four-zero prefix.
+        for prefix in ([None, None], [[0, 0, 0, 0]] * 2):
+            with self.subTest(prefix=prefix), patch.object(sources.requests, 'get', side_effect=[
+                FakeResponse(json_data=dict(base, data=dates)),
+                FakeResponse(json_data=dict(base, data=prefix + rows)),
+            ]):
+                df = sources.get_brk_ohlc()
+                self.assertEqual(df.index.name, 'Time')
+                self.assertEqual(list(df.index), list(pd.to_datetime(dates[2:])))
+                self.assertEqual(df.values.tolist(), rows)
+
+    def test_ohlc_nulls_cannot_hide_missing_priced_candles_or_calendar_gaps(self):
+        candle = [100, 110, 90, 105]
+        for dates, rows in (
+            (['2024-01-01', '2024-01-02'], [None, candle]),
+            (['2024-01-01', '2024-01-02'], [candle, None]),
+            (['2010-08-14', '2010-08-16'], [None, candle]),
+            (['2010-08-14', '2010-08-15'], [None, None]),
+        ):
+            with self.subTest(dates=dates, rows=rows), patch.object(sources.requests, 'get', side_effect=[
+                FakeResponse(json_data=dict(index='day1', start=10, end=12, data=dates)),
+                FakeResponse(json_data=dict(index='day1', start=10, end=12, data=rows)),
+            ]):
+                with self.assertRaises(RuntimeError):
+                    sources.get_brk_ohlc()
+
 
 class BrkOnchainTests(unittest.TestCase):
     def test_chunks_merge_into_one_sorted_numeric_daily_frame(self):
