@@ -23,6 +23,7 @@ import warnings
 import pandas as pd
 
 from . import funds
+from .capital import capital_checks
 from .build import _trading_days_behind, build_tables
 from .sec import quarter_ends
 from .quality import verify_series
@@ -218,6 +219,7 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
     latest = totals.iloc[-1]
     health["coverage"] = {key: int(latest[key]) for key in ("expected_funds", "flow_funds", "incomplete_sessions")}
     health["flow_checks"] = _flow_checks(daily, provisional)
+    health["capital_checks"] = capital_checks(daily, sec)
     health["coverage"]["flow_status"] = latest.flow_status
     health["coverage"]["session_counts"] = {k: int(v) for k, v in totals.flow_status.value_counts().items()}
     health["coverage"]["last_cost_quarter"] = str(tables["etf_quarterly.csv"].quarter_end.max().date())

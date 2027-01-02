@@ -46,6 +46,7 @@ import numpy as np
 import pandas as pd
 
 from . import funds
+from .capital import repair_rebuilt_flows
 from .common import is_us_trading_day, next_us_trading_day, previous_us_trading_day
 from .quality import FIRST_TRADE, LAUNCH, session_totals
 
@@ -697,6 +698,8 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
             frame = _reconcile_snapshots(frame, exact, fund_flows, last)
         frame = _fill_provisional(frame, fund_flows, calendar[calendar <= through])
         frame = _resolve_flows(frame, fund_flows, fund in issuer)
+        if fund == "BRRR" and fund in kept:
+            frame = repair_rebuilt_flows(frame, sec, fund_flows)
         frames.append(frame[frame.date >= FIRST_TRADE.get(fund, LAUNCH)])
 
     daily = pd.concat(frames, ignore_index=True)

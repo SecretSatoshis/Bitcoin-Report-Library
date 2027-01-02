@@ -225,6 +225,23 @@ fees, trust transfers and reconciliation adjustments. Neither change alone prove
   The collector can reuse a verified prior release on failure. Check `status` and
   `data_through` before treating a file as fresh.
 
+### Comparing daily estimates with reported capital
+
+For CoinShares BRRR, the [capital checks](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_health.json)
+compare complete trading quarters with the trust's USD creations less redemptions.
+Both legs must belong to one filing. Q4 uses annual amounts less the first nine months.
+Disagreements above $2 million and opposite signs are flagged. Use filed capital for
+a quarter's accounting total. Daily estimates can miss activity and differ in timing.
+
+The pre-collection reconstruction materially understated [BRRR redemptions in Q1 2025](https://www.sec.gov/Archives/edgar/data/1841175/000199937125006195/brrr-10q_033125.htm).
+For BRRR quarters without observed daily shares, the repair requires a full series of dated
+supplemental flows, an initial discrepancy above both $2 million and 10% of gross creations
+plus redemptions, and more than a 50% reduction in both the dollar discrepancy and the
+unexplained change in filed BTC. It replaces only modeled flows and marks them provisional.
+Rebuilt balances retain their endpoints. Residual adjustments stay outside flows.
+A closer quarterly fit cannot verify the dates or the individual amounts. BRRR daily sums
+and reported capital still point in opposite directions in 2024 Q4, 2025 Q3 and 2026 Q2.
+
 ## Reading the data
 
 Every file can be read straight from its published URL:

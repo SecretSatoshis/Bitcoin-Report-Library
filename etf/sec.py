@@ -19,6 +19,7 @@ import xml.etree.ElementTree as ET
 import pandas as pd
 from requests import RequestException
 
+from .capital import brrr_capital
 from .common import _parse_xml, get, is_us_trading_day, previous_us_trading_day
 
 FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
@@ -233,6 +234,7 @@ def quarter_ends(ciks: dict[str, int], reference: pd.Series, cache: dict) -> pd.
     for fund, cik in ciks.items():
         facts = get(FACTS_URL.format(cik=cik), headers=SEC_HEADERS).json()["facts"].get("us-gaap", {})
         time.sleep(0.2)
+        capital = brrr_capital(facts) if fund == "BRRR" else {}
         fair = _quarter_values(facts, FAIR_VALUE_TAGS)
         cost = _quarter_values(facts, COST_TAGS)
         units = _quarter_values(facts, UNITS_TAGS)
@@ -241,9 +243,11 @@ def quarter_ends(ciks: dict[str, int], reference: pd.Series, cache: dict) -> pd.
         text_counts[fund], inline = _filing_balances(cik, cache, needed)
         for end, value in fair.items():
             extra = inline.get(end, {})
+            issued, redeemed = capital.get(end, (None, None))
             if end not in units and "btc" not in extra and "schedule_btc" in extra:
                 schedule[len(rows)] = extra["schedule_btc"]
             rows.append({"fund": fund, "quarter_end": end, "fair_value_usd": value,
+                         "issued_usd": issued, "redeemed_usd": redeemed,
                          "cost_usd": cost.get(end, extra.get("cost")),
                          "reported_btc": units.get(end, extra.get("btc"))})
     frame = pd.DataFrame(rows)

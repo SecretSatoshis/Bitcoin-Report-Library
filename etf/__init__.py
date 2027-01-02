@@ -66,6 +66,11 @@ def write_etf_health(health: dict | None, output_dir: str | Path = "csv") -> Pat
                 for day in check["recent_dates_above_tolerance"]:
                     print(f"- {symbol} on {day} needs review against the secondary flow feed.", file=stream)
             print(file=stream)
+            for symbol, quarters in health.get("capital_checks", {}).items():
+                for day, check in quarters.items():
+                    if check["review"]:
+                        print(f"- {symbol} through {day}: daily flows differ from filed net capital by "
+                              f"${check['difference_usd']:+,.0f}. Use the filing for the quarter.", file=stream)
     return target
 
 
