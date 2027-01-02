@@ -418,11 +418,44 @@
       "status": "ok"
     }
   },
-  "generated_at_utc": "2027-01-02T16:22:46+00:00",
+  "generated_at_utc": "2027-01-02T16:46:28+00:00",
   "other_errors": {},
   "report_date": "2027-01-01",
   "schema_version": 2,
   "status": "degraded",
+  "supplemental": {
+    "estimated_price_funds": [],
+    "latest_received": "2026-12-31",
+    "missing_funds": [],
+    "received_funds": [
+      "ARKB",
+      "BITB",
+      "BRRR",
+      "BTC",
+      "BTCO",
+      "BTCW",
+      "EZBC",
+      "FBTC",
+      "GBTC",
+      "HODL",
+      "IBIT",
+      "MSBT"
+    ],
+    "retained_funds": [],
+    "session": "2026-12-31",
+    "source": "The Commoner Bitcoin ETF Tracker by TFTC, data provided by SoSoValue",
+    "url": "https://www.tftc.io/bitcoin-etf-flows/data.json",
+    "used_funds": [
+      "ARKB",
+      "BITB",
+      "BTC",
+      "BTCO",
+      "FBTC",
+      "GBTC",
+      "HODL",
+      "MSBT"
+    ]
+  },
   "top5_stale": [],
   "top5_stale_threshold_days": 5
 }

@@ -21,8 +21,8 @@
       "size_bytes": 142398
     },
     "etf_daily.csv": {
-      "sha256": "5c10f7c1f9d9c935cffd6a840348b2520d94cd0fce796a69917a437f1f69fdde",
-      "size_bytes": 1412825
+      "sha256": "9985e7a62d61865bda511e733320fbd17b0f4de3ee954f54566afd8df16e97c5",
+      "size_bytes": 1412955
     },
     "etf_disclosures.csv": {
       "sha256": "acd9878da14cd976e6b9b5dcfebcbd1fe82359a3432a78cd1061f05210e3a3e9",
@@ -41,12 +41,12 @@
       "size_bytes": 26884
     },
     "etf_snapshots.csv": {
-      "sha256": "86d42e3f9e7c8a99edc8d22e4cd611c962677c032b9b7fc2f454b568567fdf37",
+      "sha256": "f1ed42c5cca5f06167e8858c4628720d73ab1e78be31dd155a42a0ef43f84d0d",
       "size_bytes": 109049
     },
     "etf_totals_daily.csv": {
-      "sha256": "3e5b1a55d6b47483471ae29496e02c5a9436ef3e98f42e6be3238478ce89e778",
-      "size_bytes": 87796
+      "sha256": "07a5d83c0bd086357b042f620f0ff4fb3d8bf7849a5a87ef60a4f6c838f39aef",
+      "size_bytes": 87802
     },
     "fundamentals_table.csv": {
       "sha256": "f80a0b6f33135236606ea73b628cadb82b8bf096e0ae94801ceda52acadd8c63",
@@ -125,7 +125,7 @@
       "size_bytes": 180
     }
   },
-  "generated_at": "2027-01-02T16:22:46+00:00",
+  "generated_at": "2027-01-02T16:46:28+00:00",
   "model_parameters": {
     "metcalfe_scale": 0.00028553848247625974,
     "power_law_exponent": 5.5962635119265665,
