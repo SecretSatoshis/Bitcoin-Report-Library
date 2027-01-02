@@ -1,13 +1,11 @@
 {
   "funds": {
     "ARKB": {
-      "consecutive_stale_days": 12,
-      "errors": {
-        "history": "HTTPError: 410 Client Error: Gone for url: https://api.secondary.21shares.com/api/product_valuation_history/ARKB"
-      },
-      "last_issuer_date": "2026-12-14",
+      "consecutive_stale_days": 1,
+      "errors": {},
+      "last_issuer_date": "2026-12-30",
       "last_snapshot_date": "2026-12-14",
-      "status": "error"
+      "status": "ok"
     },
     "BITB": {
       "consecutive_stale_days": 26,
@@ -20,10 +18,10 @@
       "status": "error"
     },
     "BRRR": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-30",
-      "last_snapshot_date": "2026-12-30",
+      "last_issuer_date": "2026-12-31",
+      "last_snapshot_date": "2026-12-31",
       "status": "ok"
     },
     "BTC": {
@@ -81,10 +79,10 @@
       "status": "ok"
     },
     "IBIT": {
-      "consecutive_stale_days": 1,
+      "consecutive_stale_days": 0,
       "errors": {},
-      "last_issuer_date": "2026-12-30",
-      "last_snapshot_date": "2026-12-30",
+      "last_issuer_date": "2026-12-31",
+      "last_snapshot_date": "2026-12-31",
       "status": "ok"
     },
     "MSBT": {
@@ -98,9 +96,9 @@
       "status": "error"
     }
   },
-  "generated_at_utc": "2027-01-01T07:28:51+00:00",
+  "generated_at_utc": "2027-01-02T14:58:40+00:00",
   "other_errors": {},
-  "report_date": "2026-12-31",
+  "report_date": "2027-01-01",
   "schema_version": 1,
   "top5_stale": [
     {
