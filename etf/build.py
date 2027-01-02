@@ -282,6 +282,9 @@ def _calendar(histories: pd.DataFrame, snapshots: pd.DataFrame, through: pd.Time
 def _reference_prices(histories: pd.DataFrame) -> dict[str, pd.Series]:
     """Keep 21Shares' continuous series, but share its BRRNY observations only until the switch."""
     prices = {}
+    if "index_price" not in histories:
+        # Only the two benchmark publishers provide this optional field.
+        return prices
     for fund, index in (("HODL", funds.MARKETVECTOR), ("ARKB", "ARKB")):
         rows = histories[(histories.fund == fund) & histories["index_price"].notna()]
         if len(rows):

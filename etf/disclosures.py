@@ -142,6 +142,19 @@ def _invesco(rows, obs, snapshots, supplemental, reported):
             coins = delta * snapshots.at[nxt, "btc_held"] / shares
         else:
             coins = usd / rows.at[d, "price_usd"]
+            if d in reported.index:
+                rows.at[d, "btc_held"] = reported.at[d]
+                rows.at[d, "btc_source"] = "exact"
+            elif delta:
+                # A settlement share disclosure can precede the BTC file.
+                # T's unadjusted snapshot covers the old shares, so keep
+                # that observation in the ledger and estimate the new lot.
+                unit = x.nav / rows.at[d, "price_usd"]
+                if d in snapshots.index and snapshots.at[d, "shares_outstanding"] == x.shares_outstanding:
+                    unit = snapshots.at[d, "btc_held"] / x.shares_outstanding
+                rows.at[d, "btc_held"] = shares * unit
+                rows.at[d, "btc_source"] = MODELED
+                coins = delta * unit
         rows.loc[d, ["shares_outstanding", "nav", "net_assets_usd"]] = [shares, x.nav, shares * x.nav]
         rows.at[d, "btc_per_share"] = rows.at[d, "btc_held"] / shares
         rows.loc[d, ["flow_usd", "flow_btc"]] = [usd, coins]

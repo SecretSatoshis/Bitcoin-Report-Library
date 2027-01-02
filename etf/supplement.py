@@ -64,8 +64,18 @@ def price_fallback(calendar, vaneck, secondary, fresh, previous, market_close):
 
 def keep_observed(rows, previous):
     """A transient hole in a redownloaded history cannot displace better dated evidence."""
-    if previous is None or "flow_source" not in previous:
+    if previous is None or previous.empty or "flow_source" not in previous:
         return rows
+    # Some downloads become rolling windows or reset to YTD. Keep the
+    # verified prefix after computing flows on the new window, so no
+    # change is inferred between disjoint issuer observations.
+    if rows.empty:
+        return previous.sort_values("date").reset_index(drop=True)
+    prefix = previous.loc[previous.date.lt(rows.date.min())].sort_values("date")
+    if not prefix.empty:
+        rows = pd.concat([prefix, rows], ignore_index=True)
+        i = len(prefix)
+        rows.at[i, "other_change_btc"] = rows.at[i, "btc_held"] - rows.at[i-1, "btc_held"] - rows.at[i, "flow_btc"]
     prior = previous.set_index("date").reindex(rows.date)
     prior.index = rows.index
     trusted = prior.flow_source.isin(["shares", "holdings"]) | (

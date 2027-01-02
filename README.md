@@ -245,6 +245,8 @@ If the feed goes down, a verified provisional value remains usable for the
 same fund and session only. A missing value keeps the session incomplete.
 Both daily flow totals stay blank until all expected funds have amounts.
 A reported zero counts. A late position can correct holdings independently.
+If a history download rolls over to a shorter window, preserve the verified
+earlier sessions. Never calculate a creation by comparing nonadjacent files.
 
 Where both 4pm series are missing, a previously verified same-session benchmark,
 TFTC reference price or same-date BRK UTC close can support the valuation.
@@ -271,7 +273,9 @@ retains dated inputs even when a fund publishes only some fields. Use
   settled shares from T to the next US session by T's NAV. When available, use
   the matching next-session quantity for those shares. Keep the original
   publication in the snapshot file. Until settlement, the balance is the latest
-  observation and the day's flow is provisional or unavailable.
+  observation and the day's flow is provisional or unavailable. When the
+  share count changes before the matching BTC file arrives, the new balance
+  is estimated until the quantity is published.
 - **Morgan Stanley MSBT.** The [issuer's Eaton Vance site](https://www.eatonvance.com/products/etfs/digital-assets/morgan-stanley-bitcoin-trust.html)
   provides trade-date holdings and separately dated USD pricing, shares and assets.
   Missing or stale pricing cannot supply a confirmed creation or redemption.

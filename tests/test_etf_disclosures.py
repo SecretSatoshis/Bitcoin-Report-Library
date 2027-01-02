@@ -71,6 +71,22 @@ class DisclosureTests(TestCase):
         self.assertEqual(missing.flow_source[0], "unavailable")
         self.assertTrue(pd.isna(missing.flow_usd[0]))
 
+    def test_invesco_settlement_shares_before_bitcoin_file(self):
+        snap = self.rows.iloc[:2].assign(fund="BTCO", shares_outstanding=[100_000., 105_000.],
+                                         net_assets=[2_000_000., 2_100_000.],
+                                         btc_held=[100., 104.99]).drop(columns="net_assets_usd")
+        obs = snap.drop(columns="btc_held")
+        result = d.apply(self.rows, "BTCO", obs, snap.iloc[:1], self.empty, None)
+        self.assertEqual(result.btc_source[0], d.MODELED)
+        self.assertEqual(result.btc_held[0], 105.)
+        self.assertEqual(result.flow_btc[0], 5.)
+        self.assertEqual(result.flow_usd[0], 100_000.)
+        pd.testing.assert_frame_equal(result, d.apply(result, "BTCO", obs, snap.iloc[:1], self.empty, None))
+        final = d.apply(result, "BTCO", obs, snap, self.empty, None)
+        self.assertEqual(final.btc_source[0], "exact")
+        self.assertEqual(final.btc_held[0], 104.99)
+        self.assertEqual(final.flow_usd[0], 100_000.)
+
     def test_direct_share_deltas_require_two_valid_consecutive_files(self):
         snap = self.rows.assign(fund="BRRR", shares_outstanding=[100_000., 105_000., 110_000.],
                                 nav=20., net_assets=[2_000_000., 2_100_000., 2_200_000.],

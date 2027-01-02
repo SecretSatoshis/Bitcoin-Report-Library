@@ -64,6 +64,10 @@ class DatedFlowTests(TestCase):
         self.assertTrue(fresh.btc_close_usd.eq(49246.).all())
         self.assertTrue(fresh.date.eq(self.days[-1]).all())
 
+    def test_nonbenchmark_histories_can_arrive_without_any_index_column(self):
+        positions = pd.DataFrame(dict(fund="IBIT", date=self.days, nav=40., shares_outstanding=20000.))
+        self.assertEqual(build._reference_prices(positions), {})
+
     def test_price_fallback_never_borrows_another_day_or_overrides_an_index(self):
         observations = pd.DataFrame(dict(date=self.days[:2], btc_close_usd=[105., 106.]))
         market = pd.Series([200., 201., 202.], index=self.days[:3])
@@ -86,6 +90,15 @@ class DatedFlowTests(TestCase):
         result = supplement.keep_observed(rows, previous)
         self.assertEqual(result.btc_held.tolist(), [10., 11., 12., 15.])
         self.assertEqual(result.flow_source.iloc[1], "shares")
+
+    def test_rolling_history_keeps_verified_prefix_and_boundary_residual(self):
+        previous = self.history.assign(fund="ARKB")
+        window = previous.iloc[-1:].reset_index(drop=True).copy()
+        window.loc[0, ["btc_held", "other_change_btc"]] = [16., np.nan]
+        result = supplement.keep_observed(window, previous)
+        self.assertEqual(result.date.tolist(), list(self.days))
+        self.assertEqual(result.btc_held.tolist(), [10., 11., 12., 16.])
+        self.assertEqual(result.other_change_btc.iloc[-1], 3.)
 
     def test_reissued_exact_position_does_not_create_a_second_flow(self):
         exact = pd.DataFrame(dict(btc_held=[16.], shares_outstanding=[100.]), index=self.days[-1:])

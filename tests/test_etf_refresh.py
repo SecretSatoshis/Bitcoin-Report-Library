@@ -122,6 +122,16 @@ class RefreshTests(TestCase):
             self.run_refresh()
         self.assertEqual(json.loads(self.manifest.read_text()), self.before)
 
+    def test_invesco_pending_position_may_settle_before_quantity_file(self):
+        old = self.rows.loc[self.rows.fund.eq("BTCO")].set_index(["fund", "date"])
+        old = old.assign(btc_source="exact + daily flows", flow_source="provisional")
+        new = old.assign(btc_source=etf_refresh.MODELED, flow_source="shares",
+                         flow_basis=etf_refresh.BTCO_BASIS, flow_usd=100000.)
+        etf_refresh._check_history(old, new)
+        for rejected in (new.assign(flow_basis=""), new.assign(flow_usd=0.)):
+            with self.assertRaisesRegex(ValueError, "lost an observed position"):
+                etf_refresh._check_history(old, rejected)
+
     def test_revised_values_pass_even_with_same_provenance(self):
         self.rows.loc[self.rows.fund.eq("MSBT"), ["flow_btc", "flow_usd"]] = [0., 0.]
         self.retotal()

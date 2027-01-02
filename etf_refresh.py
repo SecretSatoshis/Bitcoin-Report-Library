@@ -11,7 +11,7 @@ import pandas as pd
 
 import etf
 from etf.capital import CONTROLLED, CROSS_CHECKED
-from etf.disclosures import PENDING
+from etf.disclosures import BTCO_BASIS, MODELED, PENDING
 from etf.common import is_us_trading_day, previous_us_trading_day
 from etf.quality import verify_series
 from etf.supplement import SOURCE_RANK
@@ -55,7 +55,16 @@ def _check_history(old, new):
         if lower.any():
             raise ValueError("ETF flow coverage regressed")
         exact = {"exact", "exact + daily flows", "exact + unknown flow"}
-        if (old.btc_source.isin(exact) & ~aligned.btc_source.isin(exact)).any():
+        lost = old.btc_source.isin(exact) & ~aligned.btc_source.isin(exact)
+        if lost.any() and "flow_basis" in aligned:
+            # A pending Invesco snapshot covers the pre-settlement shares.
+            # The raw observation remains protected by the snapshot check.
+            settling = ((old.index.get_level_values("fund") == "BTCO")
+                        & old.btc_source.isin(["exact + daily flows", "exact + unknown flow"])
+                        & aligned.btc_source.eq(MODELED) & aligned.flow_source.eq("shares")
+                        & aligned.flow_basis.eq(BTCO_BASIS) & aligned.flow_usd.abs().gt(0))
+            lost &= ~settling
+        if lost.any():
             raise ValueError("ETF refresh lost an observed position")
     for key in ("reported_btc", "cost_usd", "issued_usd", "redeemed_usd"):
         if key in old and (key not in aligned or (old[key].notna() & aligned[key].isna()).any()):
