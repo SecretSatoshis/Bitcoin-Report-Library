@@ -225,22 +225,65 @@ fees, trust transfers and reconciliation adjustments. Neither change alone prove
   The collector can reuse a verified prior release on failure. Check `status` and
   `data_through` before treating a file as fresh.
 
+### Collecting late ETF disclosures
+
+The main release is scheduled for 00:30 UTC. A second pass at 04:15 UTC Tuesday
+through Saturday checks the same report date for delayed US filings and prices.
+For a manual retry, select **Recheck ETF data** in Update Bitcoin Reports.
+The retry verifies the original manifest and preserves all non-ETF files and
+model parameters. It skips publication when there is no material revision.
+Scheduled start times can vary. Check the release timestamp and source dates.
+
+The [disclosure archive](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_disclosures.csv)
+retains dated inputs even when a fund publishes only some fields. Use
+`flow_basis` for additional detail on the daily calculation.
+
+- **Invesco BTCO.** The [portfolio](https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/46091J101/holdings/fund?idType=cusip&productType=ETF)
+  identifies physical BTC separately from other assets. Multiply the change in
+  settled shares from T to the next US session by T's NAV. When available, use
+  the matching next-session quantity for those shares. Keep the original
+  publication in the snapshot file. Until settlement, the balance is the latest
+  observation and the day's flow is provisional or unavailable.
+- **Morgan Stanley MSBT.** The [issuer's Eaton Vance site](https://www.eatonvance.com/products/etfs/digital-assets/morgan-stanley-bitcoin-trust.html)
+  provides trade-date holdings and separately dated USD pricing, shares and assets.
+  Missing or stale pricing cannot supply a confirmed creation or redemption.
+- **WisdomTree BTCW.** Use [issuer inflows](https://www.wisdomtree.com/-/media/us-media-files/xls/irwebsite_inflows.xlsx)
+  and [assets](https://www.wisdomtree.com/-/media/us-media-files/xls/irwebsite_aum.xlsx)
+  in millions, reconciled against the US division totals. Add the signed
+  trade-date flow to pre-settlement assets once. Recover NAV from those
+  pre-settlement assets and the prior share count. Check changes against
+  5,000-share baskets and SEC share counts. Between reported BTC balances,
+  estimate BTC per share with the [annual 0.25% fee](https://www.sec.gov/Archives/edgar/data/1850391/000121465926014148/wtb11726110q.htm).
+  The dollar flow is issuer-reported, while BTC conversion remains estimated.
+  Health reports the last disclosure and last observed position separately.
+
 ### Comparing daily estimates with reported capital
 
-For CoinShares BRRR, the [capital checks](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_health.json)
-compare complete trading quarters with the trust's USD creations less redemptions.
-Both legs must belong to one filing. Q4 uses annual amounts less the first nine months.
-Disagreements above $2 million and opposite signs are flagged. Use filed capital for
-a quarter's accounting total. Daily estimates can miss activity and differ in timing.
+For CoinShares BRRR and Fidelity FBTC, the [capital checks](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_health.json)
+compare each complete trading quarter with the trust's creations less redemptions.
+In `etf_quarterly.csv`, `filed_net_usd` is `issued_usd` less `redeemed_usd`.
+Use it for accounting totals. Both legs must belong to the same filing and period.
+Q4 uses the annual figures less nine months. Conflicting Fidelity Q1 pairs
+require corroboration from a single filing's six months less its second quarter.
 
-The pre-collection reconstruction materially understated [BRRR redemptions in Q1 2025](https://www.sec.gov/Archives/edgar/data/1841175/000199937125006195/brrr-10q_033125.htm).
-For BRRR quarters without observed daily shares, the repair requires a full series of dated
-supplemental flows, an initial discrepancy above both $2 million and 10% of gross creations
-plus redemptions, and more than a 50% reduction in both the dollar discrepancy and the
-unexplained change in filed BTC. It replaces only modeled flows and marks them provisional.
-Rebuilt balances retain their endpoints. Residual adjustments stay outside flows.
-A closer quarterly fit cannot verify the dates or the individual amounts. BRRR daily sums
-and reported capital still point in opposite directions in 2024 Q4, 2025 Q3 and 2026 Q2.
+For public-market comparisons, `comparable_net_usd` excludes `exempt_net_usd`.
+This removes seed transactions for [CoinShares](https://www.sec.gov/Archives/edgar/data/1841175/000199937125003309/brrr_10k-123124.htm)
+and [Fidelity](https://www.sec.gov/Archives/edgar/data/1852317/000095017025039452/ck0001852317-20241231.htm),
+and Fidelity's December 6, 2024 exchange of 1,453,476 shares for $129,377,662 in
+bitcoin from another fund. Financial statements can be rounded to thousands.
+`daily_minus_comparable_usd` is the daily sum less this adjusted amount.
+The ALL cost row has no capital figures. Differences over $2 million and
+opposite signs trigger review. BRRR's daily sums and filed capital have
+opposite signs in 2024 Q4, 2025 Q3 and 2026 Q2. Use the filings for those quarters.
+Gross monthly redemptions alone cannot establish individual net trading days.
+
+Replacing a fitted history requires complete dated secondary flows, two filed
+balance anchors, no observed share counts, a gap over $2 million and more than
+a 50% reduction in both the dollar gap and the unexplained BTC change.
+CoinShares also requires a gap over 10% of gross capital transactions.
+Fidelity requires the same improvement after allowing for the sponsor fee,
+and excludes seed, private-transfer and fee-waiver periods. Replacements remain
+provisional. Original endpoints are preserved and residuals stay outside flows.
 
 ## Reading the data
 

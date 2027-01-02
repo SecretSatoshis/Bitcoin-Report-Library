@@ -9,6 +9,7 @@ import pandas as pd
 
 from previous_release import previous_release_files
 
+from .disclosures import FILE as DISCLOSURES_FILE
 from .collect import CARRIED_FILES, ETF_HEALTH_FILE, TABLE_FILES, collect
 
 ETF_FILES = TABLE_FILES + CARRIED_FILES
@@ -18,7 +19,7 @@ def get_etf_release(report_date) -> tuple[dict[str, pd.DataFrame], dict | None]:
     """Return `(files, health)` for this release. Never stops the release."""
     try:
         previous = {name: pd.read_csv(io.BytesIO(content))
-                    for name, content in previous_release_files(ETF_FILES).items()}
+                    for name, content in previous_release_files((*ETF_FILES, DISCLOSURES_FILE)).items()}
     except Exception as error:
         # Current-only issuers need the authenticated prior release to preserve
         # history. Never replace it with a fresh interpolation after a bad hash.
@@ -57,10 +58,10 @@ def write_etf_health(health: dict | None, output_dir: str | Path = "csv") -> Pat
             print("### US spot Bitcoin ETF coverage", file=stream)
             print(f"Collection **{health.get('status')}**, through {health.get('data_through')}. "
                   f"Flow status **{coverage.get('flow_status', 'unavailable')}**.", file=stream)
-            print("\n| Fund | Last issuer data | Sessions behind | Holdings | Flow | Status |",
-                  "\n|---|---|---|---|---|---|", file=stream)
+            print("\n| Fund | Last issuer position | Last disclosure | Sessions behind | Holdings | Flow | Status |",
+                  "\n|---|---|---|---|---|---|---|", file=stream)
             for symbol, item in sorted(health.get("funds", {}).items()):
-                print(f"| {symbol} | {item['last_issuer_date']} | {item['consecutive_stale_days']} "
+                print(f"| {symbol} | {item['last_issuer_date']} | {item.get('last_disclosure_date', '')} | {item['consecutive_stale_days']} "
                       f"| {item['holdings_source']} | {item['flow_source']} | {item['status']} |", file=stream)
             for symbol, check in health.get("flow_checks", {}).get("funds", {}).items():
                 for day in check["recent_dates_above_tolerance"]:
@@ -69,7 +70,7 @@ def write_etf_health(health: dict | None, output_dir: str | Path = "csv") -> Pat
             for symbol, quarters in health.get("capital_checks", {}).items():
                 for day, check in quarters.items():
                     if check["review"]:
-                        print(f"- {symbol} through {day}: daily flows differ from filed net capital by "
+                        print(f"- {symbol} through {day}: daily flows differ from comparable net capital by "
                               f"${check['difference_usd']:+,.0f}. Use the filing for the quarter.", file=stream)
     return target
 

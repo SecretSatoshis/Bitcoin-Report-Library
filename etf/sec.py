@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 import pandas as pd
 from requests import RequestException
 
-from .capital import brrr_capital
+from .capital import brrr_capital, fbtc_capital
 from .common import _parse_xml, get, is_us_trading_day, previous_us_trading_day
 
 FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
@@ -234,7 +234,8 @@ def quarter_ends(ciks: dict[str, int], reference: pd.Series, cache: dict) -> pd.
     for fund, cik in ciks.items():
         facts = get(FACTS_URL.format(cik=cik), headers=SEC_HEADERS).json()["facts"].get("us-gaap", {})
         time.sleep(0.2)
-        capital = brrr_capital(facts) if fund == "BRRR" else {}
+        reader = {"BRRR": brrr_capital, "FBTC": fbtc_capital}.get(fund)
+        capital = reader(facts) if reader else {}
         fair = _quarter_values(facts, FAIR_VALUE_TAGS)
         cost = _quarter_values(facts, COST_TAGS)
         units = _quarter_values(facts, UNITS_TAGS)

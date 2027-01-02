@@ -10,7 +10,15 @@ on:
     # 00:30 UTC is 20:30 EDT / 19:30 EST: shortly after Bitcoin's UTC daily close
     # and safely after the New York market close.
     - cron: "30 0 * * *"
+    # Recheck late US issuer postings without rebuilding the daily market data.
+    - cron: "15 4 * * 2-6"
   workflow_dispatch:
+    inputs:
+      etf_only:
+        description: Recheck ETF data for the already published previous UTC day
+        type: boolean
+        required: false
+        default: false
 
 permissions: {}
 
@@ -72,6 +80,8 @@ jobs:
           npx --yes npm@12.0.2 run export:newsletter -- --profile quarterly --report-date "$REPORT_DATE" --output-dir ../outputs/quarterly-visuals
 
   build:
+    outputs:
+      publish: ${{ steps.generate.outputs.publish }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -108,24 +118,35 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/playwright/node_modules/playwright-core/index.mjs" >> "$GITHUB_ENV"
           echo "NODE_BINARY=node" >> "$GITHUB_ENV"
 
-      - name: Generate and validate reports
+      - name: Generate reports or refresh ETF observations
+        id: generate
+        env:
+          ETF_ONLY: ${{ github.event.schedule == '15 4 * * 2-6' || inputs.etf_only == true }}
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
-          # The ETF history and the annual fallbacks are carried from the committed release.
-          cp -R csv "$RUNNER_TEMP/previous-release"
-          export PREVIOUS_RELEASE_DIR="$RUNNER_TEMP/previous-release"
-          # Resolve report date once so a run crossing UTC midnight uses one consistent cutoff.
           REPORT_DATE=$(date -u -d "yesterday" +%Y-%m-%d)
-          # Start empty so a retired output cannot linger in the artifact.
-          rm -rf csv && mkdir csv
-          uv run --no-sync python main.py --report-date "$REPORT_DATE"
+          echo "REPORT_DATE=$REPORT_DATE" >> "$GITHUB_ENV"
+          if [[ "$ETF_ONLY" == "true" ]]; then
+            uv run --no-sync python etf_refresh.py --report-date "$REPORT_DATE"
+          else
+            # The ETF history and annual fallbacks are carried from the committed release.
+            cp -R csv "$RUNNER_TEMP/previous-release"
+            export PREVIOUS_RELEASE_DIR="$RUNNER_TEMP/previous-release"
+            rm -rf csv && mkdir csv
+            uv run --no-sync python main.py --report-date "$REPORT_DATE"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate reports and rebuild the release page
+        if: steps.generate.outputs.publish == 'true'
+        run: |
           uv run --no-sync python validate_outputs.py --report-date "$REPORT_DATE"
           uv run --no-sync python build_release_page.py
           # The earlier test run checked the previous release; check the new page.
           uv run --no-sync python -m unittest tests.test_release_page -v
 
       - name: Upload generated reports
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: steps.generate.outputs.publish == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: generated-reports-${{ github.run_id }}
@@ -138,7 +159,7 @@ jobs:
           retention-days: 1
 
   validate-dashboard:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: needs.build.outputs.publish == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -189,7 +210,7 @@ jobs:
         run: npx --yes npm@12.0.2 run test:browser
 
   publish:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: needs.build.outputs.publish == 'true'
     needs: [build, validate-dashboard]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -217,13 +238,16 @@ jobs:
       - name: Commit and push reports
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ETF_ONLY: ${{ github.event.schedule == '15 4 * * 2-6' || inputs.etf_only == true }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add -A csv/ README.md index.html sitemap.xml
           git diff --cached --quiet || git commit -m "Update Reports"
           gh auth setup-git
-          git pull --rebase origin main
+          # An ETF-only update is tied to this exact checkout. A non-fast-forward
+          # fails safely if a newer market release has been published in the meantime.
+          if [[ "$ETF_ONLY" != "true" ]]; then git pull --rebase origin main; fi
           git push origin HEAD:main
 
       - name: Record the release

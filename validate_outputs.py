@@ -14,7 +14,7 @@ import pandas as pd
 
 from annual_data import ANNUAL_REFERENCE_FILE, ANNUAL_SERIES
 from candle_data import CANDLE_FILES, validate_candle_exports
-from etf import ETF_FILES
+from etf import ETF_FILES, DISCLOSURES_FILE
 from etf.quality import verify_series
 from freshness import assert_price_outlook_current
 from etf.build import MIN_AUM_COVERAGE_FOR_FLOWS
@@ -78,6 +78,7 @@ ETF_RULES = {
     "etf_daily.csv": RowBounds(1_000, 1_000_000),
     "etf_totals_daily.csv": RowBounds(100, 100_000),
     "etf_quarterly.csv": RowBounds(10, 100_000),
+    DISCLOSURES_FILE: RowBounds(1, 1_000_000),
     "etf_snapshots.csv": RowBounds(1, 1_000_000),
     "etf_nav_history.csv": RowBounds(1, 1_000_000),
     "etf_filing_counts.csv": RowBounds(1, 100_000),
@@ -90,6 +91,7 @@ REQUIRED_COLUMNS = {
     "etf_daily.csv": {"fund", "date", "btc_held", "btc_source", "flow_btc", "flow_usd", "market_share_pct"},
     "etf_totals_daily.csv": {"date", "total_btc", "total_flow_btc", "cumulative_flow_usd", "flow_weighted_entry_price"},
     "etf_quarterly.csv": {"fund", "quarter_end", "btc", "cost_usd", "cost_per_btc"},
+    DISCLOSURES_FILE: {"fund", "date", "net_assets", "source", "flow_usd", "nav", "shares_outstanding"},
     "etf_snapshots.csv": {"fund", "as_of", "btc_held"},
     ANNUAL_REFERENCE_FILE: {"series", "year", "value", "unit", "source", "source_url", "retrieved_date"},
     "cycle_low_data.csv": {"days_since_cycle_low", "index_value", "Cycle"},
@@ -1168,6 +1170,8 @@ def _validate_release_manifest(output_dir, expected_report_date, errors, require
         isinstance(files, dict) and any(name in files for name in ETF_FILES)
     ):
         expected_files.update(ETF_FILES)
+        if (Path(output_dir) / DISCLOSURES_FILE).is_file():
+            expected_files.add(DISCLOSURES_FILE)
     if not isinstance(files, dict) or set(files) != expected_files:
         errors.append("release_manifest.json: file inventory does not match generated outputs")
         return

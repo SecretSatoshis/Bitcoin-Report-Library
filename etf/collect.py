@@ -9,6 +9,7 @@ returns the release files:
   etf_quarterly.csv      SEC quarter ends with reported cost, plus an all-funds row
   etf_snapshots.csv      every collected position, carried from release to release
   etf_nav_history.csv    NAV for funds that publish only that, carried likewise
+  etf_disclosures.csv    verified partial disclosures carried across annual resets
   etf_filing_counts.csv  the "N bitcoin" counts read from each SEC filing, so each is read once
 
 A reader that fails is logged and skipped; its fund is carried forward until the next good day.
@@ -22,7 +23,7 @@ import warnings
 
 import pandas as pd
 
-from . import funds
+from . import disclosures, funds
 from .capital import capital_checks
 from .build import _trading_days_behind, build_tables
 from .sec import quarter_ends
@@ -142,6 +143,8 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
         history_futs = {fund: pool.submit(_run, read) for fund, read in funds.HISTORY.items()}
         nav_futs = {fund: pool.submit(_run, read) for fund, read in funds.NAV_HISTORY.items()}
         prov_fut = pool.submit(_run, funds.provisional_flows)
+        wt_fut = pool.submit(_run, lambda: funds.btcw_disclosures(previous.get("etf_daily.csv")))
+        btco_fut = pool.submit(_run, funds.btco_share_observation)
 
         snapshots = []
         for fund, fut in current_futs.items():
@@ -168,6 +171,21 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
             else:
                 navs.append(frame.assign(fund=fund))
 
+        partial = []
+        for symbol, future in (("BTCW", wt_fut), ("BTCO", btco_fut)):
+            result, error = future.result()
+            if error is not None:
+                failed(symbol, "disclosures", error)
+            else:
+                raw = pd.DataFrame([result]) if isinstance(result, dict) else result
+                try:
+                    verified = disclosures.ledger(None, [raw], report_date)
+                except (KeyError, ValueError, TypeError) as exc:
+                    failed(symbol, "disclosures", exc)
+                else:
+                    if not verified.empty:
+                        partial.append(verified)
+                        log["funds"].setdefault(symbol, {})["disclosure_date"] = str(verified.date.max().date())
         provisional, prov_error = prov_fut.result()
         if prov_error is not None:
             failed("provisional", "flows", prov_error)
@@ -183,6 +201,9 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
                        pd.concat(navs)[["fund", "date", "nav"]] if navs else pd.DataFrame(columns=["fund", "date", "nav"]),
                        ["fund", "date"])
 
+    # Drop old provider placeholder zero NAVs, including previously retained values.
+    nav_frame = nav_frame.loc[nav_frame.nav.gt(0) & nav_frame.nav.lt(float("inf"))].copy()
+    ledger = disclosures.ledger(previous.get(disclosures.FILE), partial, report_date)
     counts = previous.get("etf_filing_counts.csv")
     cache = {} if counts is None else {row.accession: json.loads(row.counts) for row in counts.itertuples()}
     # A 4pm index for quarter ends no fund reports coins for: VanEck's, else 21Shares'.
@@ -206,7 +227,7 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
     tables = build_tables({"histories": history, "snapshots": snapshot_frame, "sec": sec,
                            "nav_history": nav_frame.assign(date=pd.to_datetime(nav_frame["date"])),
                            "previous_daily": previous.get("etf_daily.csv"),
-                           "provisional": provisional}, report_date)
+                           "disclosures": ledger, "provisional": provisional}, report_date)
     daily = tables["etf_daily.csv"]
     totals = tables["etf_totals_daily.csv"]
     errors = verify_series(daily, totals, tables["etf_quarterly.csv"])
@@ -215,7 +236,24 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
     tables.update({"etf_snapshots.csv": snapshot_frame,
                    "etf_nav_history.csv": nav_frame.assign(date=pd.to_datetime(nav_frame["date"]).dt.strftime("%Y-%m-%d")),
                    "etf_filing_counts.csv": count_frame.sort_values("accession").reset_index(drop=True)})
+    if not ledger.empty:
+        tables[disclosures.FILE] = ledger
     health = _build_health(report_date, daily, snapshot_frame, log)
+    for symbol, section in ledger.groupby("fund"):
+        info = health["funds"][symbol]
+        info["last_disclosure_date"] = str(section.date.max().date())
+        info["disclosure_sessions"] = len(section)
+        if info["status"] != "ok" and info["last_disclosure_date"] == health["data_through"]:
+            info["status"] = "partial"
+        if symbol == "BTCW":
+            info["disclosure_source"] = "WisdomTree issuer net flows and assets"
+            info["last_position_date"] = info["last_issuer_date"]
+        elif symbol == "BTCO":
+            info["disclosure_source"] = "Invesco shares, NAV and assets"
+    for symbol, detail in log["funds"].items():
+        if symbol in health["funds"] and "disclosures" in detail:
+            health["funds"][symbol]["errors"]["disclosures"] = detail["disclosures"]
+            health["status"] = "degraded"
     latest = totals.iloc[-1]
     health["coverage"] = {key: int(latest[key]) for key in ("expected_funds", "flow_funds", "incomplete_sessions")}
     health["flow_checks"] = _flow_checks(daily, provisional)

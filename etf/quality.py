@@ -120,6 +120,8 @@ def verify_series(daily: pd.DataFrame, totals: pd.DataFrame, quarterly=None) -> 
     check("flow_weighted_entry_price", _running_average_cost_basis(actual.total_flow_btc, actual.total_flow_usd), .01)
     if quarterly is not None:
         errors.extend(_verify_quarters(quarterly))
+        if "filed_net_usd" in quarterly:
+            errors.extend(_verify_capital(quarterly, daily))
     return errors
 
 
@@ -149,3 +151,30 @@ def _verify_quarters(frame):
             if not np.allclose(by_q[name].sum(), all_rows[name], rtol=1e-8):
                 errors.append(f"ETF quarterly covered {name} does not reconcile")
     return errors
+
+def _verify_capital(frame, daily):
+    """Independently total dated flows and check accounting columns at public precision."""
+    from .capital import CAPITAL_COLUMNS, CONTROLLED, EXEMPT
+    from .common import is_us_trading_day
+    if not set(CAPITAL_COLUMNS).issubset(frame):
+        return ["ETF capital reconciliation columns missing"]
+    active = frame.loc[frame[CAPITAL_COLUMNS].notna().any(axis=1)]
+    dates = pd.to_datetime(daily.date)
+    for row in active.itertuples():
+        end = pd.Timestamp(row.quarter_end)
+        key = (row.fund, str(end.date()))
+        if (row.fund not in CONTROLLED or not np.isfinite([row.issued_usd, row.redeemed_usd]).all()
+                or min(row.issued_usd, row.redeemed_usd) < 0
+                or row.exempt_net_usd != EXEMPT.get(key, 0)
+                or not np.isclose(row.filed_net_usd, row.issued_usd - row.redeemed_usd, atol=2, rtol=1e-9)
+                or not np.isclose(row.comparable_net_usd, row.filed_net_usd - row.exempt_net_usd,
+                                  atol=2, rtol=1e-9)):
+            return [f"ETF invalid filed capital for {key}"]
+        start = max(end.to_period("Q").start_time, LAUNCH)
+        days = pd.date_range(start, end, freq="B")
+        flows = daily.loc[daily.fund.eq(row.fund) & dates.between(start, end), "flow_usd"]
+        value = flows.sum(min_count=sum(days.map(is_us_trading_day)))
+        if not np.allclose([row.daily_net_usd, row.daily_minus_comparable_usd],
+                           [value, value - row.comparable_net_usd], equal_nan=True, atol=3, rtol=1e-9):
+            return [f"ETF quarterly daily flows do not reconcile for {key}"]
+    return []

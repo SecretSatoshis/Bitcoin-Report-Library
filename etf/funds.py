@@ -84,13 +84,23 @@ ARKB_DETAILS = "https://api.secondary.21shares.com/api/product_details/TBIT"
 ARKB_HISTORY = "https://api.secondary.21shares.com/api/product_valuation_history/TBIT"
 HODL_HOLDINGS = "https://www.vaneck.com/Main/HoldingsBlock/GetDataset/?blockId=348327&pageId=243755&ticker=HODL"
 HODL_HISTORY = "https://www.vaneck.com/us/en/investments/bitcoin-etf-hodl/downloads/fundhistoprices/"
+# Product paths published by Eaton Vance, Morgan Stanley Investment Management's
+# fund site, at /products/etfs/digital-assets/morgan-stanley-bitcoin-trust.html.
+MSBT_EATON_VANCE = "https://www.eatonvance.com/im/json/imwebdata/data/product/EF/100761/"
 MSBT_DATA = "https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/"
 BRRR_WIDGETS = ("https://www-api.coinshares.com/api/v2/Widgets?ApiKey=094DA478-140C-4E3E-B394-7A19BBE8326B"
                 "&names=VALKYRIE_HOLDINGS_BRRR,VALKYRIE_DAILY_BRRR")
 EZBC_API = "https://www.franklintempleton.com/api/pds/price-and-performance"
 EZBC_VARIABLES = {"productId": "39639", "countryCode": "US", "languageCode": "en_US", "shareClassCode": "SINGLCLASS"}
 BTCO_API = "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/46091J101"
+BTCO_DETAILS = f"{BTCO_API}?expand=nav&idType=cusip&variationType=fundDetails&productType=ETF"
+BTCO_HOLDINGS = f"{BTCO_API}/holdings/fund?idType=cusip&productType=ETF"
+BTCO_PRICES = (f"{BTCO_API}/prices?idType=cusip&variationType=priceListing&productType=ETF"
+               "&productSubType=ETF-Non-40%20Act")
 BTCW_PAGE = "https://www.wisdomtree.com/us/products/crypto/btcw"
+BTCW_FLOWS = "https://www.wisdomtree.com/-/media/us-media-files/xls/irwebsite_inflows.xlsx"
+BTCW_AUM = "https://www.wisdomtree.com/-/media/us-media-files/xls/irwebsite_aum.xlsx"
+BTCW_FLOW_BASIS = "WisdomTree reported flow"
 
 
 # --------------------------------------------------------------------------- IBIT
@@ -459,82 +469,142 @@ def _first_sheet(content: bytes) -> str:
 
 # --------------------------------------------------------------------------- MSBT
 
-def _msbt_unwrap(payload: dict, label: str) -> dict:
-    if not isinstance(payload, dict):
-        raise ValueError(f"MSBT {label}: expected JSON object, got {type(payload).__name__}")
-    return payload.get("en") if isinstance(payload.get("en"), dict) else payload
+def _msbt_document(path: str, *, optional: bool = False) -> tuple[dict, str]:
+    """Use the issuer's public Eaton Vance distribution and the original MSIM feed."""
+    from requests import RequestException
+
+    for base in (MSBT_EATON_VANCE, MSBT_DATA):
+        url = base + path
+        try:
+            payload = get(url, timeout=15, attempts=2).json()
+            if not isinstance(payload, dict):
+                raise ValueError("expected JSON object")
+            doc = payload.get("en", payload)
+            if not isinstance(doc, dict) or not doc:
+                raise ValueError("empty or invalid MSBT product document")
+            if (str(doc.get("id", "100761")) != "100761"
+                    or str(doc.get("fundTicker", "MSBT")).strip() != "MSBT"):
+                raise ValueError("incorrect fund identity")
+            return doc, url
+        except (RequestException, ValueError) as error:
+            if base == MSBT_EATON_VANCE:
+                continue
+            if not optional:
+                raise ValueError(f"MSBT {path} unavailable from both publishers: {error}") from error
+            warnings.warn(f"MSBT {path} unavailable: {error}", RuntimeWarning, stacklevel=2)
+    return {}, ""
 
 
 def _msbt_date(*documents: dict) -> str | None:
-    for doc in documents:
-        raw = doc.get("effectiveDate") or doc.get("asOfDate")
-        if raw:
-            return iso_date(raw, "%m/%d/%Y", "%Y-%m-%d", "%b %d, %Y")
-    return None
+    """All dates supplied for the observation must agree."""
+    dates = {iso_date(raw, "%m/%d/%Y", "%Y-%m-%d", "%b %d, %Y", "%m-%d-%Y")
+             for doc in documents if isinstance(doc, dict)
+             for key in ("effectiveDate", "effective_date", "asOfDate", "asofDate", "navAsOfDate", "navCurrentDate")
+             if (raw := doc.get(key)) and str(raw).strip() != "--"}
+    return dates.pop() if len(dates) == 1 else None
+
+
+def _msbt_usd(doc: dict) -> tuple[dict, dict]:
+    classes = doc.get("shareClasses") or []
+    if len(classes) != 1 or classes[0].get("ccy", "USD") != "USD":
+        raise ValueError("MSBT expected a single USD share class")
+    currencies = [c for c in classes[0].get("currencies", []) if c.get("id", "USD") == "USD"]
+    if len(currencies) != 1:
+        raise ValueError("MSBT expected one USD series")
+    return classes[0], currencies[0]
+
+
+def _msbt_optional_number(raw) -> float | None:
+    if raw is None or str(raw).strip() in ("", "--", "-"):
+        return None
+    value = number(raw)
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError("MSBT expected a positive number")
+    return value
 
 
 def msbt_current() -> Snapshot:
-    headers = {**CHROME_HEADERS, "Referer": "https://www.morganstanley.com/"}
-    holdings_url = MSBT_DATA + "chart/etfTradeDateHoldingsCurrent.json"
-    holdings = _msbt_unwrap(get(holdings_url, headers=headers).json(), "holdings")
-    pricing = _msbt_unwrap(get(MSBT_DATA + "detail/en-pricing.json", headers=headers).json(), "pricing")
-    net_assets_doc = _msbt_unwrap(get(MSBT_DATA + "detail/en-netAsset.json", headers=headers).json(), "netAsset")
-    net_assets = net_assets_doc.get("netAsset") if isinstance(net_assets_doc.get("netAsset"), dict) else net_assets_doc
-
-    holding_rows = holdings.get("holdings")
-    if not isinstance(holding_rows, list) or not holding_rows:
-        raise ValueError("MSBT holdings payload contains no holdings list")
-    bitcoin = next(
-        (
-            h for h in holding_rows
-            if isinstance(h, dict) and "BITCOIN" in str(
-                h.get("securityDescription") or h.get("securityName") or h.get("ticker") or ""
-            ).upper()
-        ),
-        None,
-    )
-    if bitcoin is None:
-        raise ValueError("MSBT holdings payload contains no BITCOIN row")
-
-    as_of = _msbt_date(holdings)
-    if not as_of:
-        raise ValueError("MSBT holdings payload missing effectiveDate")
-
-    raw_qty = bitcoin.get("quantity") if bitcoin.get("quantity") is not None else bitcoin.get("shares")
-    if raw_qty is None:
+    holdings, holdings_url = _msbt_document("chart/etfTradeDateHoldingsCurrent.json")
+    bitcoin = [row for row in holdings.get("holdings") or [] if isinstance(row, dict)
+               and str(row.get("securityDescription") or row.get("securityName") or row.get("ticker")
+                       or "").strip().upper() in {"BITCOIN", "BTC"}]
+    if len(bitcoin) != 1:
+        raise ValueError("MSBT expected exactly one BITCOIN row")
+    row = bitcoin[0]
+    as_of = _msbt_date(holdings, row)
+    if not as_of or as_of != _msbt_date(holdings):
+        raise ValueError("MSBT missing or conflicting holdings dates")
+    qty = _msbt_optional_number(row.get("quantity") if row.get("quantity") is not None else row.get("shares"))
+    if qty is None:
         raise ValueError("MSBT bitcoin holding missing quantity")
 
-    share_classes = pricing.get("shareClasses") or []
-    currencies = (share_classes[0].get("currencies") or []) if share_classes else []
-    pricings = (currencies[0].get("pricings") or {}) if currencies else {}
-    raw_nav = pricings.get("nav6f") or pricings.get("nav2f") or pricings.get("nav")
-    nav = (number(raw_nav) if raw_nav is not None and _msbt_date(
-        pricings, currencies[0], share_classes[0], pricing
-    ) == as_of else None)
+    # Pricing and assets can lag a freshly published BTC position. Do not join
+    # those files by arrival date, or discard the position if either is offline.
+    nav = shares = total = None
+    fine_nav = False
+    pricing, _ = _msbt_document("detail/en-pricing.json", optional=True)
+    if pricing:
+        try:
+            cls, currency = _msbt_usd(pricing)
+            prices = currency["pricings"]
+            if _msbt_date(prices, currency, cls, pricing, pricing.get("dateControl")) == as_of:
+                precise = _msbt_optional_number(prices.get("nav6f"))
+                nav = precise or _msbt_optional_number(prices.get("nav2f") or prices.get("nav"))
+                fine_nav = precise is not None
+                count = _msbt_optional_number(prices.get("outstandingShares"))
+                if count is not None and count.is_integer():
+                    shares = count
+        except (ValueError, TypeError, AttributeError, KeyError) as error:
+            warnings.warn(f"MSBT pricing fields skipped: {error}", RuntimeWarning, stacklevel=2)
+    assets, _ = _msbt_document("detail/en-netAsset.json", optional=True)
+    if assets:
+        try:
+            asset = assets.get("netAsset", assets)
+            if (asset.get("ccy", "USD") == "USD" and asset.get("denominator", "million") == "million"
+                    and _msbt_date(asset, assets) == as_of):
+                millions = _msbt_optional_number(asset.get("value2f"))
+                if millions:
+                    total = millions * 1e6
+        except (ValueError, TypeError, AttributeError) as error:
+            warnings.warn(f"MSBT net assets skipped: {error}", RuntimeWarning, stacklevel=2)
 
-    raw_total = net_assets.get("value2f") if isinstance(net_assets, dict) else None
-    if raw_total is None and isinstance(net_assets, dict):
-        raw_total = net_assets.get("value")
-    total = (number(raw_total) * 1e6 if raw_total is not None
-             and _msbt_date(net_assets, net_assets_doc) == as_of else None)
-    # Net assets are in millions, usually rounded to $10k. Never export a
-    # fractional raw quotient as a published share count. MSBT issues 10k baskets.
-    shares = None
-    if total is not None and nav and nav > 0 and pricings.get("nav6f"):
+    # The decimal millions display can be truncated. Prefer direct shares and
+    # six-place NAV. Use the basket inference only if the share count is absent.
+    note = ""
+    if shares and fine_nav:
+        if total is not None and abs(shares * nav - total) > 10_000 + 0.0000005 * shares:
+            raise ValueError("MSBT outstanding shares and NAV disagree with dated assets")
+        total = shares * nav
+        note = "issuer outstanding shares × six-decimal NAV"
+    elif not shares and total and fine_nav:
         candidate = round(total / nav / 10_000) * 10_000
         if candidate > 0 and abs(candidate * nav - total) <= 5_000 + 0.0000005 * candidate:
             shares = candidate
-
-    return Snapshot("MSBT", as_of, number(raw_qty), holdings_url, shares_outstanding=shares,
-                    nav=nav, net_assets=total, note="shares inferred from rounded net assets and NAV" if shares else "")
+            note = "shares inferred from rounded net assets and NAV"
+    return Snapshot("MSBT", as_of, qty, holdings_url, shares_outstanding=shares,
+                    nav=nav, net_assets=total, note=note)
 
 
 def msbt_nav_history() -> pd.DataFrame:
-    headers = {**CHROME_HEADERS, "Referer": "https://www.morganstanley.com/"}
-    doc = _msbt_unwrap(get(MSBT_DATA + "chart/historicalNav.json", headers=headers).json(), "historicalNav")
-    series = doc["shareClasses"][0]["currencies"][0]["series"]
-    return pd.DataFrame({"date": [iso_date(d, "%m/%d/%Y", "%Y-%m-%d") for d in series["category"]],
-                         "nav": [number(v) for v in series["data"]]})
+    doc, _ = _msbt_document("chart/historicalNav.json")
+    _, currency = _msbt_usd(doc)
+    series = currency.get("series") or {}
+    dates, navs = series.get("category"), series.get("data")
+    if not isinstance(dates, list) or not dates or not isinstance(navs, list) or len(dates) != len(navs):
+        raise ValueError("MSBT missing or mismatched daily NAV history")
+    # The published series contains a zero marker on May 11, 2026. Keep a
+    # hole on the affected date rather than treating a placeholder as a price.
+    frame = pd.DataFrame({"date": [iso_date(d, "%m/%d/%Y", "%Y-%m-%d") for d in dates],
+                          "nav": [number(v) for v in navs]})
+    if frame.date.duplicated().any() or not np.isfinite(frame.nav).all() or frame.nav.lt(0).any():
+        raise ValueError("MSBT duplicate date or invalid NAV")
+    frame = frame.loc[frame.nav.gt(0)]
+    if frame.empty:
+        raise ValueError("MSBT no positive NAV observations")
+    cutoff = _msbt_date(doc.get("dateControl"))
+    if cutoff and frame.date.max() > cutoff:
+        raise ValueError("MSBT NAV history extends beyond the issuer's pricing date")
+    return frame.sort_values("date").reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------- BRRR
@@ -605,32 +675,208 @@ def ezbc_history() -> pd.DataFrame:
 
 # --------------------------------------------------------------------------- BTCO
 
-def btco_current() -> Snapshot:
-    # Invesco's API answers this library's user agent but rejects browser user agents.
-    details_url = f"{BTCO_API}?expand=nav&idType=cusip&variationType=fundDetails&productType=ETF"
-    details = get(details_url).json()
+@_per_run_cache
+def _btco_response(url, read) -> dict:
+    """Use the same dated payload for the position and outstanding-share readers."""
+    return read(url).json()
+
+
+def _btco_positive(value, name):
+    try:
+        result = float(value)
+    except (ValueError, TypeError, OverflowError):
+        result = np.nan
+    if isinstance(value, bool) or not np.isfinite(result) or result <= 0:
+        raise ValueError(f"BTCO: invalid {name}")
+    return result
+
+
+def _btco_observation(details, *, require_identity):
+    from .common import is_us_trading_day
+
+    prices = _btco_response(BTCO_PRICES, get)
+    for item, currency_key in ((details, "currencyCode"), (prices, "currency")):
+        if item.get("cusip", None if require_identity else "46091J101") != "46091J101":
+            raise ValueError("BTCO: unexpected CUSIP")
+        if item.get(currency_key, None if require_identity else "USD") != "USD":
+            raise ValueError("BTCO: expected USD")
     # On holidays the publication date can advance beyond the actual NAV date.
     as_of = iso_date(details.get("effectiveBusinessDate") or details["effectiveDate"], "%Y-%m-%d")
-    if not details.get("units"):
-        raise ValueError(f"BTCO: Invesco supplied no BTC quantity for {as_of}")
-    prices = get(f"{BTCO_API}/prices?idType=cusip&variationType=priceListing&productType=ETF"
-                 "&productSubType=ETF-Non-40%20Act").json()
-    if any(payload.get("cusip", "46091J101") != "46091J101" for payload in (details, prices)):
-        raise ValueError("BTCO: unexpected CUSIP")
-    if as_of != prices["effectiveDate"] or details.get("shareclassTotalNetAssetsEffectiveDate", as_of) != as_of:
+    if (as_of != prices["effectiveDate"] or details.get("shareclassTotalNetAssetsEffectiveDate") != as_of
+            or not is_us_trading_day(as_of)):
         raise ValueError("BTCO: holdings and prices are dated differently")
-    return Snapshot("BTCO", as_of, float(details["units"]), details_url,
-                    shares_outstanding=float(prices["sharesOutstanding"]), nav=float(prices["nav"]),
-                    net_assets=float(details["shareclassTotalNetAssets"]))
+    shares = _btco_positive(prices.get("sharesOutstanding"), "shares")
+    nav = _btco_positive(prices.get("nav"), "NAV")
+    assets = _btco_positive(details.get("shareclassTotalNetAssets"), "assets")
+    # Sponsor NAV is rounded to six decimals and assets to cents. An out-of-sync
+    # share count can otherwise create a fictitious subscription or redemption.
+    if not shares.is_integer() or abs(shares * nav - assets) > shares * 0.0000005 + 0.005001:
+        raise ValueError("BTCO: shares times NAV does not reconcile with reported assets")
+    return {"fund": "BTCO", "date": as_of, "shares_outstanding": shares, "nav": nav,
+            "net_assets": assets, "source": BTCO_PRICES}
+
+
+def btco_share_observation() -> dict:
+    """Dated issuer shares and NAV, even when Invesco omits its crypto quantity."""
+    return _btco_observation(_btco_response(BTCO_DETAILS, get), require_identity=True)
+
+
+def btco_current() -> Snapshot:
+    details = _btco_response(BTCO_DETAILS, get)
+    if details.get("units") is not None:
+        units = _btco_positive(details["units"], "BTC quantity")
+        obs = _btco_observation(details, require_identity=False)
+        source = BTCO_DETAILS
+    else:
+        # Invesco removed total crypto units from the summary. The standard
+        # portfolio feed reports physical BTC and a separate cash line.
+        portfolio = _btco_response(BTCO_HOLDINGS, get)
+        matches = [row for row in portfolio.get("holdings", [])
+                   if row.get("cusip") == "IVZBTCUSD" and row.get("issuerName") == "PHYSICAL BITCOIN"
+                   and row.get("securityTypeCode") == "CDTY" and row.get("currency") == "USD"]
+        if len(matches) != 1 or portfolio.get("cusip") != "46091J101":
+            raise ValueError("BTCO: Invesco supplied no BTC quantity with a unique fund and asset identity")
+        units = _btco_positive(matches[0].get("units"), "BTC quantity")
+        obs = _btco_observation(details, require_identity=True)
+        if (portfolio.get("effectiveBusinessDate") or portfolio.get("effectiveDate")) != obs["date"]:
+            raise ValueError("BTCO: portfolio and NAV are dated differently")
+        source = BTCO_HOLDINGS
+    return Snapshot("BTCO", obs["date"], units, source,
+                    shares_outstanding=obs["shares_outstanding"], nav=obs["nav"], net_assets=obs["net_assets"])
 
 
 def btco_nav_history() -> pd.DataFrame:
-    points = get(f"{BTCO_API}/navs?idType=cusip&productType=ETF").json()["lineChartData"][0]["data"]
-    return pd.DataFrame({"date": [iso_date(p["date"], "%m/%d/%Y") for p in points],
-                         "nav": [float(p["value"]) for p in points]}).sort_values("date").reset_index(drop=True)
+    payload = get(f"{BTCO_API}/navs?idType=cusip&productType=ETF").json()
+    if payload.get("cusip") != "46091J101" or payload.get("currency") != "USD":
+        raise ValueError("BTCO: unexpected historical CUSIP or currency")
+    series = [item["data"] for item in payload["lineChartData"] if item.get("type") == "NAV"]
+    if len(series) != 1 or not series[0]:
+        raise ValueError("BTCO: expected one nonempty historical NAV series")
+    points = series[0]
+    frame = pd.DataFrame({"date": [iso_date(p["date"], "%m/%d/%Y") for p in points],
+                          "nav": [_btco_positive(p["value"], "historical NAV") for p in points]})
+    frame = frame.drop_duplicates()
+    if frame.date.duplicated().any():
+        raise ValueError("BTCO: conflicting historical NAVs")
+    # The sponsor includes carried prices on nontrading days. These dates
+    # are prices only and cannot generate share observations or sessions.
+    return frame.sort_values("date").reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------- BTCW
+
+def _btcw_ir_series(url: str, sheet: str, measure: str) -> pd.Series:
+    """Daily US fund row in the issuer's investor-relations workbooks, converted from millions."""
+    from .common import is_us_trading_day
+
+    rows = xlsx_rows(get(url).content, sheet)
+    if not rows or rows[0][:1] != [f"WisdomTree, Inc.|{measure}|$ in millions"]:
+        raise ValueError("BTCW: unexpected measure or units in investor-relations workbook")
+    headings = [row for row in rows if row[:5] == ["Category", "Name", "Ticker", "TER", "Division"]]
+    totals = [row for row in rows if row[:1] == ["WT-US"]]
+    us = [row for row in rows if len(row) > 4 and row[4] == "WT-US"]
+    match = [r for r in us if r[2] == "BTCW"]
+    if len(headings) != 1 or len(totals) != 1 or len(match) != 1 or match[0][1] != "WisdomTree Bitcoin Fund":
+        raise ValueError("BTCW: missing or ambiguous US fund or division total")
+    labels = headings[0][5:]
+    if not labels or labels != rows[1][5:] or len(set(labels)) != len(labels):
+        raise ValueError("BTCW: inconsistent date headers")
+    values = {}
+    for i, label in enumerate(labels, 5):
+        day = pd.Timestamp(iso_date(label, "%Y-%m-%d"))
+        if not is_us_trading_day(day):
+            continue
+        # Net inflows omit inactive cells. Accept a blank as zero only when the
+        # dated US division has a numeric total and the US detail proves that sum.
+        total = totals[0][i] if i < len(totals[0]) else None
+        legs = [r[i] for r in us if i < len(r) and r[i] is not None]
+        if total is None or not legs:
+            continue
+        if not all(isinstance(v, (float, int)) and math.isfinite(v) for v in [total, *legs]):
+            raise ValueError(f"BTCW: invalid US division data for {label}")
+        if abs(math.fsum(legs) - total) * 1e6 > .01:
+            warnings.warn(f"BTCW: {sheet} US total failed to reconcile on {label}", RuntimeWarning, stacklevel=2)
+            continue
+        value = match[0][i] if i < len(match[0]) else None
+        if sheet == "Daily_EOP" and (value is None or value <= 0):
+            continue
+        values[day] = round((value or 0.) * 1e6, 2)
+    return pd.Series(values, dtype=float).sort_index()
+
+
+def _btcw_anchors(previous_daily, opening):
+    """Dated counts only. No shares derived from a price proxy or an undated web summary."""
+    from .common import is_us_trading_day
+    from .sec import FACTS_URL, REPORT_FORMS, SEC_HEADERS
+
+    anchors = {}
+    required = {"fund", "date", "flow_basis", "shares_outstanding"}
+    if previous_daily is not None and required.issubset(previous_daily):
+        prior = previous_daily.loc[previous_daily.fund.eq("BTCW") & previous_daily.flow_basis.eq(BTCW_FLOW_BASIS)]
+        for r in prior.dropna(subset=["shares_outstanding"]).itertuples():
+            if pd.Timestamp(r.date) == opening and r.shares_outstanding > 0 and r.shares_outstanding % 5000 == 0:
+                anchors[opening] = r.shares_outstanding
+    try:
+        data = get(FACTS_URL.format(cik=1850391), headers=SEC_HEADERS).json()
+        if int(data["cik"]) != 1850391:
+            raise ValueError("wrong WisdomTree trust")
+        facts = data["facts"]["us-gaap"]["SharesOutstanding"]["units"]["shares"]
+        reported = {}
+        for r in facts:
+            if r.get("form") not in REPORT_FORMS or "start" in r:
+                continue
+            day = pd.Timestamp(r["end"])
+            shares = float(r["val"])
+            if day.is_quarter_end and shares > 0 and shares % 5000 == 0:
+                trade = day if is_us_trading_day(day) else previous_us_trading_day(day)
+                reported.setdefault(trade, set()).add(shares)
+        for day, counts in reported.items():
+            anchors[day] = next(iter(counts)) if len(counts) == 1 else None
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        warnings.warn(f"BTCW: SEC share anchors unavailable ({exc})", RuntimeWarning, stacklevel=2)
+    return anchors
+
+
+def btcw_disclosures(previous_daily=None) -> pd.DataFrame:
+    """WisdomTree daily trade-date inflows and end-of-day assets from https://ir.wisdomtree.com/.
+
+    EOP assets use the day's NAV and pre-settlement shares. Add that day's
+    signed flow once to estimate the assets on trade basis. Infer 5,000-share
+    basket changes only from an anchored prior count. Never infer a BTC position.
+    """
+    flows = _btcw_ir_series(BTCW_FLOWS, "Daily", "Net Inflows")
+    assets = _btcw_ir_series(BTCW_AUM, "Daily_EOP", "Assets Under Management")
+    dates = flows.index.intersection(assets.index).sort_values()
+    if dates.empty:
+        raise ValueError("BTCW: no matching dated US inflow and AUM disclosures")
+    anchors = _btcw_anchors(previous_daily, previous_us_trading_day(dates[0]))
+    result = []
+    for day in dates:
+        amount, pre = flows.at[day], assets.at[day]
+        if pre + amount <= 0:
+            raise ValueError(f"BTCW: invalid trade-date assets on {day.date()}")
+        prior = anchors.get(previous_us_trading_day(day))
+        shares = nav = None
+        if prior:
+            nav = pre / prior
+            change = 5000 * round(amount / (5000 * nav))
+            # Inflows are published to the dollar, AUM to cents. Allow $1
+            # rounding, never shift a change to an adjacent session.
+            if abs(amount - change * nav) > 1 or prior + change <= 0:
+                warnings.warn(f"BTCW: incompatible basket and NAV on {day.date()}", RuntimeWarning, stacklevel=2)
+                continue
+            shares = prior + change
+            if day in anchors and anchors[day] != shares:
+                warnings.warn(f"BTCW: share anchor conflict on {day.date()}", RuntimeWarning, stacklevel=2)
+                continue
+            anchors[day] = shares
+        result.append({"fund": "BTCW", "date": day, "flow_usd": amount, "issuer_net_assets": pre,
+                       "net_assets": round(pre + amount, 2), "shares_outstanding": shares, "nav": nav,
+                       "source": BTCW_FLOWS})
+    if not result:
+        raise ValueError("BTCW: no verified US disclosure rows")
+    return pd.DataFrame(result)
+
 
 @_per_run_cache
 def _btcw_page() -> dict:

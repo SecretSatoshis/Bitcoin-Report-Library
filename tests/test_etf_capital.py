@@ -61,3 +61,47 @@ class CapitalTests(TestCase):
         self.rows["price_usd"] = 100000.
         self.rows.loc[1, "shares_outstanding"] = 1000.
         pd.testing.assert_frame_equal(repair_rebuilt_flows(self.rows, self.sec, self.feed), self.rows)
+
+    def test_fidelity_conflict_requires_same_accession_independent_corroboration(self):
+        from etf.capital import fbtc_capital
+
+        def tag(q1, bad, q2):
+            def record(amount, ref, start="01-01", end="03-31"):
+                return dict(form="10-Q", start="2025-" + start, end="2025-" + end, accn=ref, val=amount)
+            return {"units": {"USD": [record(q1, "original"), record(bad, "comparison"),
+                                      record(q2, "June", "04-01", "06-30"),
+                                      record(q1 + q2, "June", end="06-30")]}}
+        issued, redeemed = tag(15, 30, 10), tag(-12, 9, -5)
+        facts = {"StockIssuedDuringPeriodValueNewIssues": issued,
+                 "StockRedeemedOrCalledDuringPeriodValue": redeemed}
+        self.assertEqual(fbtc_capital(facts), {"2025-03-31": (15, 12), "2025-06-30": (10, 5)})
+        issued["units"]["USD"][-1]["val"] = 27
+        self.assertNotIn("2025-03-31", fbtc_capital(facts))
+        issued["units"]["USD"][-1].update(val=25, accn="other")
+        self.assertNotIn("2025-03-31", fbtc_capital(facts))
+
+    def test_fidelity_fitted_rows_require_both_btc_and_dollar_checks(self):
+        from etf.capital import CROSS_CHECKED
+        before, sec = self.rows.assign(fund="FBTC"), self.sec.assign(fund="FBTC")
+        revised = repair_rebuilt_flows(before, sec, self.feed)
+        self.assertTrue(revised.flow_basis.iloc[1:].eq(CROSS_CHECKED).all())
+        self.assertEqual(revised.flow_usd.sum(), -9_500_000)
+        pd.testing.assert_frame_equal(repair_rebuilt_flows(before, sec, self.feed.drop(self.feed.index[0])), before)
+        pd.testing.assert_frame_equal(repair_rebuilt_flows(before, sec, -self.feed), before)
+
+    def test_private_contribution_survives_outside_daily_comparison(self):
+        from etf.capital import with_capital
+        from etf.quality import _verify_capital
+        days = pd.date_range("2024-10-01", "2024-12-31", freq="B")
+        days = days[days.map(is_us_trading_day)]
+        daily = pd.DataFrame(dict(fund="FBTC", date=days, flow_usd=0., flow_btc=0., flow_source="estimated"))
+        q = pd.DataFrame([dict(fund="FBTC", quarter_end=days[-1],
+                               issued_usd=4_117_668_000., redeemed_usd=2_259_876_000.)])
+        rows = with_capital(q, daily)
+        self.assertEqual(rows.filed_net_usd.item(), 1_857_792_000.)
+        self.assertEqual(rows.comparable_net_usd.item(), 1_728_414_338.)
+        self.assertEqual(rows.daily_net_usd.item(), 0.)
+        self.assertEqual(_verify_capital(rows, daily), [])
+        self.assertTrue(_verify_capital(rows.assign(exempt_net_usd=0), daily))
+        self.assertTrue(_verify_capital(rows, daily.iloc[1:]))
+        self.assertTrue(with_capital(q, daily.iloc[1:]).daily_net_usd.isna().all())
