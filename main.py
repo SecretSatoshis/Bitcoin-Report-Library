@@ -76,7 +76,9 @@ with ThreadPoolExecutor(max_workers=4) as _executor:
     )
     _ohlc_future = _executor.submit(sources.get_brk_ohlc, start=DAILY_OHLC_START)
     _annual_future = _executor.submit(annual_data.get_annual_reference_data, report_date)
-    _etf_future = _executor.submit(etf.get_etf_release, report_date)
+    # Only used if both issuer benchmarks and TFTC are late. This is
+    # a same-date UTC valuation, never a previous session's close.
+    _etf_future = _executor.submit(etf.get_etf_release, report_date, lambda: _data_future.result()["price_close"])
 
     data = _data_future.result()
     daily_ohlc = _ohlc_future.result()

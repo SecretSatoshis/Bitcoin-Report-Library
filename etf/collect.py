@@ -23,7 +23,7 @@ import warnings
 
 import pandas as pd
 
-from . import disclosures, funds
+from . import disclosures, funds, supplement
 from .capital import capital_checks
 from .build import _trading_days_behind, build_tables
 from .sec import quarter_ends
@@ -119,7 +119,7 @@ def _flow_checks(daily: pd.DataFrame, provisional: pd.DataFrame | None) -> dict:
     return output
 
 
-def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.DataFrame], dict]:
+def collect(report_date, previous: dict[str, pd.DataFrame], market_close=None) -> tuple[dict[str, pd.DataFrame], dict]:
     """The ETF release files through `report_date`, and a log/health summary of what each reader returned.
 
     `previous` holds the last release's files by name (empty on the first run).
@@ -192,9 +192,10 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
             provisional = None
 
     snapshot_frame = _merge(previous.get("etf_snapshots.csv"), pd.DataFrame(snapshots), ["fund", "as_of"])
-    if not histories:
-        raise RuntimeError("no fund history could be read")
-    history = pd.concat(histories, ignore_index=True)
+    if not histories and previous.get("etf_daily.csv") is None:
+        raise RuntimeError("no fund history or verified earlier observations available")
+    history = (pd.concat(histories, ignore_index=True) if histories else
+               pd.DataFrame(columns=["fund", "date", "nav", "shares_outstanding", "index_price"]))
     history["date"] = pd.to_datetime(history["date"])
 
     nav_frame = _merge(previous.get("etf_nav_history.csv"),
@@ -227,7 +228,7 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
     tables = build_tables({"histories": history, "snapshots": snapshot_frame, "sec": sec,
                            "nav_history": nav_frame.assign(date=pd.to_datetime(nav_frame["date"])),
                            "previous_daily": previous.get("etf_daily.csv"),
-                           "disclosures": ledger, "provisional": provisional}, report_date)
+                           "disclosures": ledger, "provisional": provisional, "market_close": market_close}, report_date)
     daily = tables["etf_daily.csv"]
     totals = tables["etf_totals_daily.csv"]
     errors = verify_series(daily, totals, tables["etf_quarterly.csv"])
@@ -256,6 +257,9 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
             health["status"] = "degraded"
     latest = totals.iloc[-1]
     health["coverage"] = {key: int(latest[key]) for key in ("expected_funds", "flow_funds", "incomplete_sessions")}
+    health["supplemental"] = supplement.coverage(daily, provisional)
+    if health["supplemental"]["retained_funds"] or health["supplemental"]["estimated_price_funds"]:
+        health["status"] = "degraded"
     health["flow_checks"] = _flow_checks(daily, provisional)
     health["capital_checks"] = capital_checks(daily, sec)
     health["coverage"]["flow_status"] = latest.flow_status

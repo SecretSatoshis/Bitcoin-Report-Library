@@ -14,6 +14,7 @@ from etf.capital import CONTROLLED, CROSS_CHECKED
 from etf.disclosures import PENDING
 from etf.common import is_us_trading_day, previous_us_trading_day
 from etf.quality import verify_series
+from etf.supplement import SOURCE_RANK
 from publication import format_float
 from release_manifest import RELEASE_MANIFEST_NAME, write_release_manifest
 from validate_outputs import _validate_release_manifest
@@ -21,7 +22,6 @@ from validate_outputs import _validate_release_manifest
 
 DISCLOSURES = etf.DISCLOSURES_FILE
 REQUIRED = set(etf.ETF_FILES) - {DISCLOSURES}
-FLOW_RANK = {"unavailable": 0, "provisional": 1, "estimated": 2, "holdings": 2, "shares": 3}
 
 
 def _verified(directory, day):
@@ -41,7 +41,7 @@ def _check_history(old, new):
         raise ValueError("ETF refresh lost or duplicated observations")
     aligned = new.loc[old.index]
     if "flow_source" in old:
-        lower = aligned.flow_source.map(FLOW_RANK) < old.flow_source.map(FLOW_RANK)
+        lower = aligned.flow_source.map(SOURCE_RANK) < old.flow_source.map(SOURCE_RANK)
         if "flow_basis" not in old and "flow_basis" in aligned:
             # Migrate only legacy fitted quarters that passed both controls,
             # and unchanged BTCO flows formerly labelled as trade-day shares
@@ -132,7 +132,14 @@ def refresh(directory, report_date):
     previous = os.environ.get("PREVIOUS_RELEASE_DIR")
     os.environ["PREVIOUS_RELEASE_DIR"] = str(directory)
     try:
-        frames, health = etf.get_etf_release(day)
+        # The manifest verifies the market prices before they may be used.
+        if "summary_history.csv" in before["files"]:
+            def close_prices():
+                prices = pd.read_csv(directory / "summary_history.csv", parse_dates=["date"])
+                return prices.loc[prices.Metric.eq("Bitcoin Price USD")].set_index("date").Value
+            frames, health = etf.get_etf_release(day, market_close=close_prices)
+        else:
+            frames, health = etf.get_etf_release(day)
     finally:
         if previous is None:
             os.environ.pop("PREVIOUS_RELEASE_DIR", None)

@@ -227,19 +227,45 @@ fees, trust transfers and reconciliation adjustments. Neither change alone prove
 
 ### Collecting late ETF disclosures
 
-The main release is scheduled for 00:30 UTC. A second pass at 08:15 UTC Tuesday
-through Saturday checks the same report date for delayed US filings and prices.
-For a manual retry, select **Recheck ETF data** in Update Bitcoin Reports.
-The retry verifies the original manifest and preserves all non-ETF files and
-model parameters. It skips publication when there is no material revision.
-The job summary compares each fund's latest session with the first release even
-when the check finds no revisions. Scheduled start times can vary. Check the
-actual release timestamp and source dates.
+The main release is scheduled every day at 00:30 UTC for the previous
+UTC date. Additional ETF checks run Tuesday through Saturday at 02:30,
+08:15 and 10:30 UTC. The first and last follow [TFTC's two scheduled
+updates](https://www.tftc.io/bitcoin-etf-flows/methodology) by 30 minutes.
+The middle check targets overnight issuer files. Actual start and publication
+times depend on provider availability and GitHub's queue. Only US trading
+sessions receive a row, including early closes.
+
+Use the daily fund row and its `flow_source` to check where a value came from.
+When the issuer evidence is insufficient, match the fund and trade date to
+`perEtfUsd` from [The Commoner Bitcoin ETF Tracker by TFTC](https://www.tftc.io/bitcoin-etf-flows/).
+Data provided by SoSoValue for recent dates. Earlier history includes Farside.
+The collector never splits an aggregate between missing funds. A fresh number
+can replace a provisional figure during the provider's 30-day revision window.
+If the feed goes down, a verified provisional value remains usable for the
+same fund and session only. A missing value keeps the session incomplete.
+Both daily flow totals stay blank until all expected funds have amounts.
+A reported zero counts. A late position can correct holdings independently.
+
+Where both 4pm series are missing, a previously verified same-session benchmark,
+TFTC reference price or same-date BRK UTC close can support the valuation.
+`price_basis` identifies temporary prices. Monitor `supplemental` in
+[collection health](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_health.json)
+for the latest session's incoming, used, retained and missing funds and
+estimated prices. The retry summary compares against the preceding release.
+Retries preserve non-ETF files and model parameters, and skip publication
+when there is no material revision. For a manual retry, select **Recheck
+ETF data** in Update Bitcoin Reports.
 
 The [disclosure archive](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_disclosures.csv)
 retains dated inputs even when a fund publishes only some fields. Use
 `flow_basis` for additional detail on the daily calculation.
 
+- **CoinShares BRRR.** Use the change between adjacent trade-date share counts.
+  When four-decimal NAV reproduces net assets within ten cents and agrees with
+  the displayed two-decimal NAV within half a cent, use that precision.
+  The [prospectus](https://www.sec.gov/Archives/edgar/data/1841175/000199937125009896/bitcoin-424b3_072525.htm)
+  distinguishes the redemption order from settlement. The November 16, 2026
+  redemption of 200,000 shares is included once, on its issuer date.
 - **Invesco BTCO.** The [portfolio](https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/46091J101/holdings/fund?idType=cusip&productType=ETF)
   identifies physical BTC separately from other assets. Multiply the change in
   settled shares from T to the next US session by T's NAV. When available, use

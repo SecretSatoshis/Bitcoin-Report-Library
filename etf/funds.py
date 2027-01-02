@@ -929,11 +929,21 @@ def provisional_flows() -> pd.DataFrame:
     days = get(PROVISIONAL_FLOWS).json()["days"]
     rows = []
     for day in days:
+        try:
+            session = pd.Timestamp(day.get("date"))
+        except (ValueError, TypeError):
+            continue
+        if pd.isna(session) or session.tz is not None or session != session.normalize():
+            continue
         flows = day.get("perEtfUsd") or {}
+        if not isinstance(flows, dict):
+            continue
+        raw_price = day.get("btcCloseUsd")
+        price = raw_price if type(raw_price) in (int, float) and math.isfinite(raw_price) and raw_price > 0 else np.nan
         for ticker, value in flows.items():
             fund = "ARKB" if ticker == "TBIT" else ticker
-            if fund in CURRENT and value is not None:
-                rows.append({"fund": fund, "date": day["date"], "flow_usd": float(value)})
+            if fund in CURRENT and type(value) in (int, float) and math.isfinite(value):
+                rows.append({"fund": fund, "date": session, "flow_usd": float(value), "btc_close_usd": price})
     if not rows:
         raise ValueError("the provisional flow dataset lists no fund flows")
     frame = pd.DataFrame(rows)

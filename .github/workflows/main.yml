@@ -10,7 +10,9 @@ on:
     # 00:30 UTC is 20:30 EDT / 19:30 EST: shortly after Bitcoin's UTC daily close
     # and safely after the New York market close.
     - cron: "30 0 * * *"
-    # Recheck late US issuer postings without rebuilding the daily market data.
+    # TFTC checks for new data at 02:00 and 10:00 UTC. Allow 30 minutes
+    # for propagation. Keep the overnight issuer check between these.
+    - cron: "30 2,10 * * 2-6"
     - cron: "15 8 * * 2-6"
   workflow_dispatch:
     inputs:
@@ -121,7 +123,7 @@ jobs:
       - name: Generate reports or refresh ETF observations
         id: generate
         env:
-          ETF_ONLY: ${{ github.event.schedule == '15 8 * * 2-6' || inputs.etf_only == true }}
+          ETF_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '30 0 * * *') || inputs.etf_only == true }}
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           REPORT_DATE=$(date -u -d "yesterday" +%Y-%m-%d)
@@ -238,7 +240,7 @@ jobs:
       - name: Commit and push reports
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ETF_ONLY: ${{ github.event.schedule == '15 8 * * 2-6' || inputs.etf_only == true }}
+          ETF_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '30 0 * * *') || inputs.etf_only == true }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"

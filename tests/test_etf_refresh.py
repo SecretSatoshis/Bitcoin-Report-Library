@@ -57,7 +57,7 @@ class RefreshTests(TestCase):
         self.frames["etf_totals_daily.csv"] = totals
 
     def run_refresh(self):
-        def collect(day):
+        def collect(day, market_close=None):
             self.assertEqual(Path(os.environ["PREVIOUS_RELEASE_DIR"]), self.path)
             return self.frames, self.health
         with patch.object(etf_refresh.etf, "get_etf_release", side_effect=collect), patch.dict(

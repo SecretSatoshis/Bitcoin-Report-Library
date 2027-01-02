@@ -15,7 +15,7 @@ from .collect import CARRIED_FILES, ETF_HEALTH_FILE, TABLE_FILES, collect
 ETF_FILES = TABLE_FILES + CARRIED_FILES
 
 
-def get_etf_release(report_date) -> tuple[dict[str, pd.DataFrame], dict | None]:
+def get_etf_release(report_date, market_close=None) -> tuple[dict[str, pd.DataFrame], dict | None]:
     """Return `(files, health)` for this release. Never stops the release."""
     try:
         previous = {name: pd.read_csv(io.BytesIO(content))
@@ -26,7 +26,7 @@ def get_etf_release(report_date) -> tuple[dict[str, pd.DataFrame], dict | None]:
         warnings.warn(f"Could not verify previous ETF files: {error}", RuntimeWarning, stacklevel=2)
         return {}, _failure(report_date, "unavailable")
     try:
-        files, log = collect(report_date, previous)
+        files, log = collect(report_date, previous, market_close=market_close)
         return files, log.get("health")
     except Exception as error:
         if all(name in previous for name in ETF_FILES):
@@ -63,6 +63,12 @@ def write_etf_health(health: dict | None, output_dir: str | Path = "csv") -> Pat
             for symbol, item in sorted(health.get("funds", {}).items()):
                 print(f"| {symbol} | {item['last_issuer_date']} | {item.get('last_disclosure_date', '')} | {item['consecutive_stale_days']} "
                       f"| {item['holdings_source']} | {item['flow_source']} | {item['status']} |", file=stream)
+            if info := health.get("supplemental"):
+                print(f"\nTFTC / SoSoValue through {info['latest_received']}. "
+                      f"Used for {', '.join(info['used_funds']) or 'none'}. "
+                      f"Retained for {', '.join(info['retained_funds']) or 'none'}. "
+                      f"Missing flows for {', '.join(info['missing_funds']) or 'none'}. "
+                      f"Estimated prices for {', '.join(info['estimated_price_funds']) or 'none'}.", file=stream)
             for symbol, check in health.get("flow_checks", {}).get("funds", {}).items():
                 for day in check["recent_dates_above_tolerance"]:
                     print(f"- {symbol} on {day} needs review against the secondary flow feed.", file=stream)

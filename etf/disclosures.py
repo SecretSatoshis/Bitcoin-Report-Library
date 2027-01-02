@@ -180,8 +180,15 @@ def apply(frame, fund, disclosures, snapshots, sec, supplemental):
                 continue
             if not float(x.shares_outstanding).is_integer():
                 continue
+            nav = x.nav
+            if fund == "BRRR":
+                # CoinShares displays cents but reports net assets using its
+                # four-decimal NAV. Require both observations to corroborate it.
+                precise = round(x.net_assets / x.shares_outstanding, 4)
+                if abs(precise * x.shares_outstanding - x.net_assets) <= .10 and abs(precise - nav) <= .0050001:
+                    nav = precise
             rows.loc[d, ["nav", "shares_outstanding", "btc_held", "net_assets_usd"]] = [
-                x.nav, x.shares_outstanding, x.btc_held, x.net_assets]
+                nav, x.shares_outstanding, x.btc_held, x.net_assets]
             rows.at[d, "btc_per_share"] = x.btc_held / x.shares_outstanding
             prior = previous_us_trading_day(d)
             valid.add(d)
@@ -190,7 +197,7 @@ def apply(frame, fund, disclosures, snapshots, sec, supplemental):
             delta = x.shares_outstanding - snap.at[prior, "shares_outstanding"]
             if delta % {"BRRR": 5000, "FBTC": 25000, "MSBT": 10000}[fund]:
                 continue
-            rows.loc[d, ["flow_usd", "flow_btc"]] = [delta * x.nav, delta * x.btc_held / x.shares_outstanding]
+            rows.loc[d, ["flow_usd", "flow_btc"]] = [delta * nav, delta * x.btc_held / x.shares_outstanding]
             rows.at[d, "flow_basis"] = PAIR_BASIS
             rows.at[d, "flow_source"] = "shares"
             rows.at[d, "btc_source"] = "exact"
