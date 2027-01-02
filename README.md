@@ -227,13 +227,25 @@ fees, trust transfers and reconciliation adjustments. Neither change alone prove
 
 ### Collecting late ETF disclosures
 
-The main release is scheduled every day at 00:30 UTC for the previous
-UTC date. Additional ETF checks run Tuesday through Saturday at 02:30,
-08:15 and 10:30 UTC. The first and last follow [TFTC's two scheduled
+All times below are UTC. The report covers the previous UTC date.
+Only US trading sessions receive a row, including early closes.
+
+| When | Trigger | Work |
+|---|---|---|
+| Daily 00:25 | cron-job.org | Dispatch the full market release on main |
+| Daily 00:30 | GitHub Actions | Scheduled full market release |
+| Tue–Sat 02:30 | cron-job.org | Dispatch `main.yml` on main with `etf_only` set to true |
+| Tue–Sat 03:15 | GitHub Actions | Back up the evening check and catch late revisions |
+| Tue–Sat 08:15 | GitHub Actions | Recheck overnight issuer files |
+| Tue–Sat 10:30 | GitHub Actions | Recheck the morning TFTC feed |
+
+The 02:30 and 10:30 checks follow [TFTC's two scheduled
 updates](https://www.tftc.io/bitcoin-etf-flows/methodology) by 30 minutes.
-The middle check targets overnight issuer files. Actual start and publication
-times depend on provider availability and GitHub's queue. Only US trading
-sessions receive a row, including early closes.
+The 03:15 check runs even if the external dispatch succeeded. An unchanged
+ETF collection skips publication. All ETF retries require the matching
+market release. A successful scheduler request means GitHub accepted the
+dispatch. Verify the resulting workflow and its coverage summary separately.
+Actual start and publication times depend on provider availability and GitHub's queue.
 
 Use the daily fund row and its `flow_source` to check where a value came from.
 When the issuer evidence is insufficient, match the fund and trade date to

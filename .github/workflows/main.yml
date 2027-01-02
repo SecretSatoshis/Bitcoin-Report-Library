@@ -10,10 +10,12 @@ on:
     # 00:30 UTC is 20:30 EDT / 19:30 EST: shortly after Bitcoin's UTC daily close
     # and safely after the New York market close.
     - cron: "30 0 * * *"
-    # TFTC checks for new data at 02:00 and 10:00 UTC. Allow 30 minutes
-    # for propagation. Keep the overnight issuer check between these.
-    - cron: "30 2,10 * * 2-6"
+    # cron-job.org dispatches etf_only at 02:30 UTC. Leave 45 minutes
+    # before the independent backup to avoid competing for the same release.
+    - cron: "15 3 * * 2-6"
+    # Check overnight issuers and the 10:00 UTC TFTC update.
     - cron: "15 8 * * 2-6"
+    - cron: "30 10 * * 2-6"
   workflow_dispatch:
     inputs:
       etf_only:
