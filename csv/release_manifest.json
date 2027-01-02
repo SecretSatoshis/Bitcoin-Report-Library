@@ -21,28 +21,32 @@
       "size_bytes": 142398
     },
     "etf_daily.csv": {
-      "sha256": "af4ac19f695c2e185fbba1be311f6d6910a71472088c68f4a6d0c4b08f295d65",
-      "size_bytes": 1375979
+      "sha256": "5c10f7c1f9d9c935cffd6a840348b2520d94cd0fce796a69917a437f1f69fdde",
+      "size_bytes": 1412825
+    },
+    "etf_disclosures.csv": {
+      "sha256": "acd9878da14cd976e6b9b5dcfebcbd1fe82359a3432a78cd1061f05210e3a3e9",
+      "size_bytes": 35179
     },
     "etf_filing_counts.csv": {
       "sha256": "35e403cc3b68187f00e64077ed9d14859c3cb6b21a8597d7c4f828649bc9f593",
       "size_bytes": 18507
     },
     "etf_nav_history.csv": {
-      "sha256": "728f24d8a0bb7fdd57ea2628230fed7f63a4a0aae2caea933c45b7af5e090eb6",
-      "size_bytes": 50833
+      "sha256": "b4e12272d048ff4a7dcb46f63a1a176450104aabfe0b4f669a4ee95a49501066",
+      "size_bytes": 52213
     },
     "etf_quarterly.csv": {
-      "sha256": "61e6df82d5e04104fd3560ba2b406a96ab5e3bfb15839d532519ddc11563f9fd",
-      "size_bytes": 24318
+      "sha256": "8a675cf46a8c7444472c921e22b94d16662ed3142f237d4e4d5ac96ed7679fe3",
+      "size_bytes": 26884
     },
     "etf_snapshots.csv": {
-      "sha256": "088536a37cade34421cc45c4d969f134ecc5c47d1ee8fe906addfb16122b7b67",
-      "size_bytes": 108580
+      "sha256": "86d42e3f9e7c8a99edc8d22e4cd611c962677c032b9b7fc2f454b568567fdf37",
+      "size_bytes": 109049
     },
     "etf_totals_daily.csv": {
-      "sha256": "5e21ca2bdb499db39fb049fd513f47ce8fd55d073ba2a717dfc70981bfcafdc6",
-      "size_bytes": 87797
+      "sha256": "3e5b1a55d6b47483471ae29496e02c5a9436ef3e98f42e6be3238478ce89e778",
+      "size_bytes": 87796
     },
     "fundamentals_table.csv": {
       "sha256": "f80a0b6f33135236606ea73b628cadb82b8bf096e0ae94801ceda52acadd8c63",
@@ -121,7 +125,7 @@
       "size_bytes": 180
     }
   },
-  "generated_at": "2027-01-02T15:53:18+00:00",
+  "generated_at": "2027-01-02T16:22:46+00:00",
   "model_parameters": {
     "metcalfe_scale": 0.00028553848247625974,
     "power_law_exponent": 5.5962635119265665,

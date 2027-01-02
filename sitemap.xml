@@ -43,6 +43,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_disclosures.csv</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_filing_counts.csv</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>daily</changefreq>

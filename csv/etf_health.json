@@ -1,84 +1,226 @@
 {
   "capital_checks": {
     "BRRR": {
+      "2024-03-31": {
+        "comparable_net_usd": 452004149.0,
+        "daily_net_usd": 454238133.79,
+        "difference_usd": 2233984.79,
+        "direction_disagrees": false,
+        "exempt_net_usd": 520000,
+        "filed_net_usd": 452524149.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
       "2024-06-30": {
+        "comparable_net_usd": 44857414.0,
         "daily_net_usd": 44037204.11,
         "difference_usd": -820209.89,
         "direction_disagrees": false,
+        "exempt_net_usd": 0,
         "filed_net_usd": 44857414.0,
         "provisional_sessions": 0,
         "review": false
       },
       "2024-09-30": {
+        "comparable_net_usd": 38709508.0,
         "daily_net_usd": 38694542.94,
         "difference_usd": -14965.06,
         "direction_disagrees": false,
+        "exempt_net_usd": 0,
         "filed_net_usd": 38709508.0,
         "provisional_sessions": 0,
         "review": false
       },
       "2024-12-31": {
+        "comparable_net_usd": -16934260.0,
         "daily_net_usd": 3500000.0,
         "difference_usd": 20434260.0,
         "direction_disagrees": true,
+        "exempt_net_usd": 0,
         "filed_net_usd": -16934260.0,
         "provisional_sessions": 64,
         "review": true
       },
       "2025-03-31": {
+        "comparable_net_usd": -269116967.0,
         "daily_net_usd": -255300000.0,
         "difference_usd": 13816967.0,
         "direction_disagrees": false,
+        "exempt_net_usd": 0,
         "filed_net_usd": -269116967.0,
         "provisional_sessions": 60,
         "review": true
       },
       "2025-06-30": {
+        "comparable_net_usd": 4259509.0,
         "daily_net_usd": 503782.43,
         "difference_usd": -3755726.57,
         "direction_disagrees": false,
+        "exempt_net_usd": 0,
         "filed_net_usd": 4259509.0,
         "provisional_sessions": 0,
         "review": true
       },
       "2025-09-30": {
+        "comparable_net_usd": 13345829.0,
         "daily_net_usd": -590116.82,
         "difference_usd": -13935945.82,
         "direction_disagrees": true,
+        "exempt_net_usd": 0,
         "filed_net_usd": 13345829.0,
         "provisional_sessions": 0,
         "review": true
       },
       "2025-12-31": {
+        "comparable_net_usd": -19517406.0,
         "daily_net_usd": -10105173.35,
         "difference_usd": 9412232.65,
         "direction_disagrees": false,
+        "exempt_net_usd": 0,
         "filed_net_usd": -19517406.0,
         "provisional_sessions": 0,
         "review": true
       },
       "2026-03-31": {
+        "comparable_net_usd": 45039796.0,
         "daily_net_usd": 22997023.45,
         "difference_usd": -22042772.55,
         "direction_disagrees": false,
+        "exempt_net_usd": 0,
         "filed_net_usd": 45039796.0,
         "provisional_sessions": 0,
         "review": true
       },
       "2026-06-30": {
+        "comparable_net_usd": -32696878.0,
         "daily_net_usd": 4225137.39,
         "difference_usd": 36922015.39,
         "direction_disagrees": true,
+        "exempt_net_usd": 0,
         "filed_net_usd": -32696878.0,
         "provisional_sessions": 0,
         "review": true
       },
       "2026-09-30": {
+        "comparable_net_usd": -10766829.0,
         "daily_net_usd": -7373200.0,
         "difference_usd": 3393629.0,
         "direction_disagrees": false,
+        "exempt_net_usd": 0,
         "filed_net_usd": -10766829.0,
         "provisional_sessions": 63,
+        "review": true
+      }
+    },
+    "FBTC": {
+      "2024-03-31": {
+        "comparable_net_usd": 7567461040.0,
+        "daily_net_usd": 7569655388.65,
+        "difference_usd": 2194348.65,
+        "direction_disagrees": false,
+        "exempt_net_usd": 19999960,
+        "filed_net_usd": 7587461000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2024-06-30": {
+        "comparable_net_usd": 1597627000.0,
+        "daily_net_usd": 1602246417.25,
+        "difference_usd": 4619417.25,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": 1597627000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2024-09-30": {
+        "comparable_net_usd": 828583000.0,
+        "daily_net_usd": 822340416.41,
+        "difference_usd": -6242583.59,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": 828583000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2024-12-31": {
+        "comparable_net_usd": 1728414338.0,
+        "daily_net_usd": 1724558912.65,
+        "difference_usd": -3855425.35,
+        "direction_disagrees": false,
+        "exempt_net_usd": 129377662,
+        "filed_net_usd": 1857792000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2025-03-31": {
+        "comparable_net_usd": -240743000.0,
+        "daily_net_usd": -243000000.0,
+        "difference_usd": -2257000.0,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": -240743000.0,
+        "provisional_sessions": 60,
+        "review": true
+      },
+      "2025-06-30": {
+        "comparable_net_usd": 492738000.0,
+        "daily_net_usd": 479906483.13,
+        "difference_usd": -12831516.87,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": 492738000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2025-09-30": {
+        "comparable_net_usd": 317097000.0,
+        "daily_net_usd": 305064380.23,
+        "difference_usd": -12032619.77,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": 317097000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2025-12-31": {
+        "comparable_net_usd": -161377000.0,
+        "daily_net_usd": -152284833.23,
+        "difference_usd": 9092166.77,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": -161377000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2026-03-31": {
+        "comparable_net_usd": -1082812000.0,
+        "daily_net_usd": -1079841172.03,
+        "difference_usd": 2970827.97,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": -1082812000.0,
+        "provisional_sessions": 0,
+        "review": true
+      },
+      "2026-06-30": {
+        "comparable_net_usd": -903108000.0,
+        "daily_net_usd": -903000000.0,
+        "difference_usd": 108000.0,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": -903108000.0,
+        "provisional_sessions": 62,
+        "review": false
+      },
+      "2026-09-30": {
+        "comparable_net_usd": 798222000.0,
+        "daily_net_usd": 795418795.06,
+        "difference_usd": -2803204.94,
+        "direction_disagrees": false,
+        "exempt_net_usd": 0,
+        "filed_net_usd": 798222000.0,
+        "provisional_sessions": 0,
         "review": true
       }
     }
@@ -91,8 +233,8 @@
     "last_cost_quarter": "2026-09-30",
     "latest_incomplete_dates": [],
     "session_counts": {
-      "estimated": 429,
-      "provisional": 317
+      "estimated": 425,
+      "provisional": 321
     }
   },
   "data_through": "2026-12-31",
@@ -119,13 +261,13 @@
         "recent_dates_above_tolerance": []
       },
       "BTCO": {
-        "above_tolerance": 1,
-        "comparisons": 710,
+        "above_tolerance": 0,
+        "comparisons": 707,
         "recent_dates_above_tolerance": []
       },
       "BTCW": {
         "above_tolerance": 0,
-        "comparisons": 682,
+        "comparisons": 746,
         "recent_dates_above_tolerance": []
       },
       "EZBC": {
@@ -134,8 +276,8 @@
         "recent_dates_above_tolerance": []
       },
       "FBTC": {
-        "above_tolerance": 41,
-        "comparisons": 694,
+        "above_tolerance": 30,
+        "comparisons": 572,
         "recent_dates_above_tolerance": []
       },
       "GBTC": {
@@ -194,27 +336,32 @@
       "status": "ok"
     },
     "BTCO": {
-      "consecutive_stale_days": 15,
-      "errors": {
-        "current": "ValueError: BTCO: Invesco supplied no BTC quantity for 2026-12-31"
-      },
+      "consecutive_stale_days": 0,
+      "disclosure_sessions": 1,
+      "disclosure_source": "Invesco shares, NAV and assets",
+      "errors": {},
       "flow_source": "provisional",
-      "holdings_source": "daily flows",
-      "last_issuer_date": "2026-12-09",
-      "last_snapshot_date": "2026-12-09",
-      "status": "error"
+      "holdings_source": "exact + daily flows",
+      "last_disclosure_date": "2026-12-31",
+      "last_issuer_date": "2026-12-31",
+      "last_snapshot_date": "2026-12-31",
+      "status": "ok"
     },
     "BTCW": {
       "consecutive_stale_days": 64,
+      "disclosure_sessions": 251,
+      "disclosure_source": "WisdomTree issuer net flows and assets",
       "errors": {
         "current": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw",
         "history": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw"
       },
-      "flow_source": "provisional",
-      "holdings_source": "daily flows",
+      "flow_source": "estimated",
+      "holdings_source": "estimated from issuer flows",
+      "last_disclosure_date": "2026-12-31",
       "last_issuer_date": "2026-09-30",
+      "last_position_date": "2026-09-30",
       "last_snapshot_date": null,
-      "status": "error"
+      "status": "partial"
     },
     "EZBC": {
       "consecutive_stale_days": 0,
@@ -262,19 +409,16 @@
       "status": "ok"
     },
     "MSBT": {
-      "consecutive_stale_days": 64,
-      "errors": {
-        "current": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/etfTradeDateHoldingsCurrent.json",
-        "nav_history": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/historicalNav.json"
-      },
+      "consecutive_stale_days": 0,
+      "errors": {},
       "flow_source": "provisional",
-      "holdings_source": "daily flows",
-      "last_issuer_date": "2026-09-30",
-      "last_snapshot_date": "2026-09-30",
-      "status": "error"
+      "holdings_source": "exact + daily flows",
+      "last_issuer_date": "2026-12-31",
+      "last_snapshot_date": "2026-12-31",
+      "status": "ok"
     }
   },
-  "generated_at_utc": "2027-01-02T15:52:59+00:00",
+  "generated_at_utc": "2027-01-02T16:22:46+00:00",
   "other_errors": {},
   "report_date": "2027-01-01",
   "schema_version": 2,
