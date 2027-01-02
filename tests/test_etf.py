@@ -146,6 +146,30 @@ class EtfHelperTests(unittest.TestCase):
 
 
 class HistoryReaderTests(unittest.TestCase):
+    def test_arkb_and_tbit_are_one_fund_with_no_duplicate_or_guessed_flows(self):
+        days = [
+            {"date": "2026-12-14", "perEtfUsd": {"ARKB": 123}},
+            {"date": "2026-12-15", "perEtfUsd": {"TBIT": -12}},
+            {"date": "2026-12-16", "perEtfUsd": {"ARKB": 0, "TBIT": 0}},
+            {"date": "2026-12-17", "perEtfUsd": {"ARKB": 5, "TBIT": 10, "IBIT": 50}},
+        ]
+        with patch.object(funds, "get", return_value=Mock(**{"json.return_value": {"days": days}})):
+            with self.assertWarnsRegex(RuntimeWarning, "Conflicting"):
+                rows = funds.provisional_flows()
+        self.assertEqual(rows.fund.tolist(), ["ARKB", "ARKB", "ARKB", "IBIT"])
+        self.assertEqual(rows.flow_usd.tolist(), [123, -12, 0, 50])
+        self.assertTrue(funds.ARKB_HISTORY.endswith("/TBIT"))
+
+    def test_issuer_updates_on_new_years_day_do_not_add_a_session(self):
+        history = pd.DataFrame([
+            {"date": day, "fund": fund}
+            for day in pd.bdate_range("2026-12-28", "2027-01-01")
+            for fund in ["ARKB", "IBIT", "FBTC", "BTC"]
+        ])
+        sessions = build._calendar(history, pd.DataFrame({"as_of": ["2027-01-01"]}), pd.Timestamp("2027-01-03"))
+        self.assertEqual(list(sessions), list(pd.bdate_range("2026-12-28", "2026-12-31")))
+        self.assertEqual(previous_us_trading_day("2028-01-03"), pd.Timestamp("2027-12-31"))
+
     def test_arkb_history_keeps_the_fund_index_and_drops_incomplete_days(self):
         payload = {"data": [
             {"valuation_date": "2026-09-30", "nav_per_share": 27.75, "total_units_outstanding": 104310000,

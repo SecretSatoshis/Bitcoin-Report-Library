@@ -91,9 +91,7 @@ def us_market_holidays(year: int) -> frozenset[date]:
     }
     if year >= 2022:
         holidays.add(_observed_fixed(year, 6, 19))  # Juneteenth
-    # Next year's Jan 1 observed on Dec 31 of this year (e.g. Jan 1 on Saturday).
-    if date(year + 1, 1, 1).weekday() == 5:
-        holidays.add(date(year, 12, 31))
+    # NYSE does not close December 31 when January 1 falls on Saturday.
     return frozenset(holidays)
 
 

@@ -45,7 +45,7 @@ import numpy as np
 import pandas as pd
 
 from . import funds
-from .common import next_us_trading_day
+from .common import is_us_trading_day, next_us_trading_day
 
 START = pd.Timestamp("2024-01-10")  # the funds' seed NAV day; trading began 2024-01-11
 PER_SHARE_WINDOW = 9
@@ -255,7 +255,9 @@ def _calendar(histories: pd.DataFrame, snapshots: pd.DataFrame, through: pd.Time
     later = pd.to_datetime(snapshots["as_of"])
     later = later[(later > days.max()) & (later.dt.dayofweek < 5)] if len(days) else later
     calendar = pd.DatetimeIndex(sorted(set(days) | set(later)))
-    return calendar[(calendar >= START) & (calendar <= through)]
+    calendar = calendar[(calendar >= START) & (calendar <= through)]
+    # A fund may publish holdings on a holiday. That is not a trading session.
+    return calendar[calendar.map(is_us_trading_day)] if len(calendar) else calendar
 
 
 def _reference_prices(histories: pd.DataFrame) -> dict[str, pd.Series]:

@@ -359,7 +359,7 @@ function etfSection(etf: EtfSummary): string {
     ["carried forward", "Carried forward"],
   ]);
   const rows = etf.funds.map((f) => [
-    `<span class="etf-ticker">${escape(f.fund)}</span>`,
+    `<span class="etf-ticker">${escape(f.fund === "ARKB" && etf.asOf >= "2026-12-15" ? "TBIT" : f.fund)}</span>`,
     format(f.btcHeld, "number", 0),
     format(f.netAssetsUsd, "billion", 2),
     f.marketSharePct !== null ? `${f.marketSharePct.toFixed(1)}%` : "—",

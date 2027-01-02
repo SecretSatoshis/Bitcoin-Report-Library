@@ -16,6 +16,7 @@ import re
 import subprocess
 import tempfile
 import threading
+import warnings
 import zipfile
 from functools import wraps
 from pathlib import Path
@@ -77,7 +78,9 @@ FBTC_PDF = ("https://www.actionsxchangerepository.fidelity.com/ShowDocument/docu
             "&collectionId={collection_id}&docName=FBTC_Holdings.pdf&criticalIndicator=Y&pdfReaderStatus=Y")
 BITB_PAGE = "https://bitbetf.com/"
 ARKB_CSV = "https://assets.ark-funds.com/fund-documents/funds-etf-csv/ARK_21SHARES_BITCOIN_ETF_ARKB_HOLDINGS.csv"
-ARKB_HISTORY = "https://api.secondary.21shares.com/api/product_valuation_history/ARKB"
+# Same trust (CIK 1869699). Keep ARKB as the release key across the ticker change.
+# https://www.21shares.com/en-us/products-us/tbit
+ARKB_HISTORY = "https://api.secondary.21shares.com/api/product_valuation_history/TBIT"
 HODL_HOLDINGS = "https://www.vaneck.com/Main/HoldingsBlock/GetDataset/?blockId=348327&pageId=243755&ticker=HODL"
 HODL_HISTORY = "https://www.vaneck.com/us/en/investments/bitcoin-etf-hodl/downloads/fundhistoprices/"
 MSBT_DATA = "https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/"
@@ -563,14 +566,24 @@ def btcw_history() -> pd.DataFrame:
 def provisional_flows() -> pd.DataFrame:
     """Each fund's flow in USD for every day the provisional dataset lists (fund, date, flow_usd)."""
     days = get(PROVISIONAL_FLOWS).json()["days"]
-    rows = [{"fund": fund, "date": day["date"], "flow_usd": float(flow)}
-            for day in days for fund, flow in (day.get("perEtfUsd") or {}).items()
-            if fund in CURRENT and flow is not None]
+    rows = []
+    for day in days:
+        flows = day.get("perEtfUsd") or {}
+        for ticker, value in flows.items():
+            fund = "ARKB" if ticker == "TBIT" else ticker
+            if fund in CURRENT and value is not None:
+                rows.append({"fund": fund, "date": day["date"], "flow_usd": float(value)})
     if not rows:
         raise ValueError("the provisional flow dataset lists no fund flows")
     frame = pd.DataFrame(rows)
     frame["date"] = pd.to_datetime(frame["date"])
-    return frame
+    # Never count both aliases, or silently pick a value when the feeds disagree.
+    frame = frame.drop_duplicates()
+    conflict = frame.duplicated(["fund", "date"], keep=False)
+    if conflict.any():
+        warnings.warn("Conflicting provisional ETF flows omitted for affected funds and dates",
+                      RuntimeWarning, stacklevel=2)
+    return frame.loc[~conflict].reset_index(drop=True)
 
 
 def _node() -> str:
