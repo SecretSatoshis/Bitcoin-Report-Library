@@ -1,25 +1,101 @@
 {
+  "coverage": {
+    "expected_funds": 12,
+    "flow_funds": 12,
+    "flow_status": "provisional",
+    "incomplete_sessions": 0,
+    "last_cost_quarter": "2026-09-30",
+    "latest_incomplete_dates": [],
+    "session_counts": {
+      "estimated": 550,
+      "provisional": 196
+    }
+  },
+  "data_through": "2026-12-31",
+  "flow_checks": {
+    "funds": {
+      "ARKB": {
+        "above_tolerance": 2,
+        "comparisons": 727,
+        "recent_dates_above_tolerance": []
+      },
+      "BITB": {
+        "above_tolerance": 5,
+        "comparisons": 713,
+        "recent_dates_above_tolerance": []
+      },
+      "BRRR": {
+        "above_tolerance": 19,
+        "comparisons": 746,
+        "recent_dates_above_tolerance": []
+      },
+      "BTC": {
+        "above_tolerance": 0,
+        "comparisons": 606,
+        "recent_dates_above_tolerance": []
+      },
+      "BTCO": {
+        "above_tolerance": 1,
+        "comparisons": 710,
+        "recent_dates_above_tolerance": []
+      },
+      "BTCW": {
+        "above_tolerance": 0,
+        "comparisons": 682,
+        "recent_dates_above_tolerance": []
+      },
+      "EZBC": {
+        "above_tolerance": 4,
+        "comparisons": 746,
+        "recent_dates_above_tolerance": []
+      },
+      "FBTC": {
+        "above_tolerance": 41,
+        "comparisons": 694,
+        "recent_dates_above_tolerance": []
+      },
+      "GBTC": {
+        "above_tolerance": 0,
+        "comparisons": 745,
+        "recent_dates_above_tolerance": []
+      },
+      "HODL": {
+        "above_tolerance": 4,
+        "comparisons": 745,
+        "recent_dates_above_tolerance": []
+      },
+      "IBIT": {
+        "above_tolerance": 0,
+        "comparisons": 746,
+        "recent_dates_above_tolerance": []
+      }
+    },
+    "tolerance_usd": 2000000
+  },
   "funds": {
     "ARKB": {
       "consecutive_stale_days": 1,
       "errors": {},
+      "flow_source": "provisional",
+      "holdings_source": "provisional",
       "last_issuer_date": "2026-12-30",
-      "last_snapshot_date": "2026-12-14",
+      "last_snapshot_date": "2026-12-30",
       "status": "ok"
     },
     "BITB": {
-      "consecutive_stale_days": 26,
-      "errors": {
-        "current": "ValueError: page data has no 'walletBalances'",
-        "nav_history": "ValueError: page data has no 'navMarketPrice'"
-      },
-      "last_issuer_date": "2026-11-24",
-      "last_snapshot_date": "2026-11-24",
-      "status": "error"
+      "consecutive_stale_days": 0,
+      "errors": {},
+      "flow_source": "provisional",
+      "holdings_source": "exact + daily flows",
+      "last_issuer_date": "2026-12-31",
+      "last_snapshot_date": "2026-12-31",
+      "status": "ok"
     },
     "BRRR": {
       "consecutive_stale_days": 0,
       "errors": {},
+      "flow_source": "shares",
+      "holdings_source": "exact",
       "last_issuer_date": "2026-12-31",
       "last_snapshot_date": "2026-12-31",
       "status": "ok"
@@ -27,6 +103,8 @@
     "BTC": {
       "consecutive_stale_days": 1,
       "errors": {},
+      "flow_source": "provisional",
+      "holdings_source": "provisional",
       "last_issuer_date": "2026-12-30",
       "last_snapshot_date": "2026-12-31",
       "status": "ok"
@@ -34,18 +112,22 @@
     "BTCO": {
       "consecutive_stale_days": 15,
       "errors": {
-        "current": "ValueError: BTCO: holdings and prices are dated differently"
+        "current": "ValueError: BTCO: Invesco supplied no BTC quantity for 2026-12-31"
       },
+      "flow_source": "provisional",
+      "holdings_source": "daily flows",
       "last_issuer_date": "2026-12-09",
       "last_snapshot_date": "2026-12-09",
       "status": "error"
     },
     "BTCW": {
-      "consecutive_stale_days": 65,
+      "consecutive_stale_days": 64,
       "errors": {
         "current": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw",
         "history": "RuntimeError: BTCW browser read failed: Error: BTCW page returned HTTP 403 for https://www.wisdomtree.com/us/products/crypto/btcw"
       },
+      "flow_source": "provisional",
+      "holdings_source": "daily flows",
       "last_issuer_date": "2026-09-30",
       "last_snapshot_date": null,
       "status": "error"
@@ -53,6 +135,8 @@
     "EZBC": {
       "consecutive_stale_days": 0,
       "errors": {},
+      "flow_source": "holdings",
+      "holdings_source": "exact",
       "last_issuer_date": "2026-12-31",
       "last_snapshot_date": "2026-12-31",
       "status": "ok"
@@ -60,6 +144,8 @@
     "FBTC": {
       "consecutive_stale_days": 1,
       "errors": {},
+      "flow_source": "provisional",
+      "holdings_source": "provisional",
       "last_issuer_date": "2026-12-30",
       "last_snapshot_date": "2026-12-30",
       "status": "ok"
@@ -67,6 +153,8 @@
     "GBTC": {
       "consecutive_stale_days": 1,
       "errors": {},
+      "flow_source": "provisional",
+      "holdings_source": "provisional",
       "last_issuer_date": "2026-12-30",
       "last_snapshot_date": "2026-12-31",
       "status": "ok"
@@ -74,6 +162,8 @@
     "HODL": {
       "consecutive_stale_days": 1,
       "errors": {},
+      "flow_source": "provisional",
+      "holdings_source": "provisional",
       "last_issuer_date": "2026-12-30",
       "last_snapshot_date": "2026-12-30",
       "status": "ok"
@@ -81,31 +171,30 @@
     "IBIT": {
       "consecutive_stale_days": 0,
       "errors": {},
+      "flow_source": "holdings",
+      "holdings_source": "exact",
       "last_issuer_date": "2026-12-31",
       "last_snapshot_date": "2026-12-31",
       "status": "ok"
     },
     "MSBT": {
-      "consecutive_stale_days": 65,
+      "consecutive_stale_days": 64,
       "errors": {
         "current": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/etfTradeDateHoldingsCurrent.json",
         "nav_history": "HTTPError: 403 Client Error: Forbidden for url: https://www.morganstanley.com/im/json/imwebdata/data/product/EF/100761/chart/historicalNav.json"
       },
+      "flow_source": "provisional",
+      "holdings_source": "daily flows",
       "last_issuer_date": "2026-09-30",
       "last_snapshot_date": "2026-09-30",
       "status": "error"
     }
   },
-  "generated_at_utc": "2027-01-02T14:58:40+00:00",
+  "generated_at_utc": "2027-01-02T15:43:24+00:00",
   "other_errors": {},
   "report_date": "2027-01-01",
-  "schema_version": 1,
-  "top5_stale": [
-    {
-      "consecutive_stale_days": 26,
-      "fund": "BITB",
-      "last_issuer_date": "2026-11-24"
-    }
-  ],
+  "schema_version": 2,
+  "status": "degraded",
+  "top5_stale": [],
   "top5_stale_threshold_days": 5
 }
