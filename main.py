@@ -38,8 +38,7 @@ from data_definitions import (
     GOLD_SUPPLY_BREAKDOWN,
     MARKET_DATA_START_DATE,
     MOVING_AVERAGE_METRICS,
-    PRICE_OUTLOOK_LEVELS,
-    PRICE_OUTLOOK_YEAR,
+    price_outlook_for,
     STOCK_TICKERS,
     TICKERS,
     YOY_COLUMNS,
@@ -93,7 +92,8 @@ data = freshness.forward_fill_market_data(data)
 freshness.assert_onchain_freshness(data, report_date)
 freshness.assert_no_internal_onchain_gaps(data, report_date)
 freshness.assert_reference_data_fresh(report_date)
-freshness.assert_price_outlook_current(report_date)
+outlook = price_outlook_for(report_date)
+freshness.assert_price_outlook_current(report_date, outlook)
 freshness.warn_on_stale_miner_efficiency(data, report_date)
 
 # Daily BRK candles are the only OHLC source; weekly and monthly candles are built from them.
@@ -164,7 +164,7 @@ tables = {
     ),
     "report_ohlc_summary.csv": report_tables.create_report_ohlc_summary(daily_ohlc, report_date),
     # Published with the levels so consumers can check they show the current forecast.
-    "price_outlook.csv": PRICE_OUTLOOK_LEVELS.assign(outlook_year=PRICE_OUTLOOK_YEAR),
+    "price_outlook.csv": outlook,
     "drawdown_data.csv": cycles.compute_drawdowns(report_data),
     "cycle_low_data.csv": cycles.compute_cycle_lows(report_data),
     "halving_data.csv": cycles.compute_halving_days(report_data),
@@ -184,7 +184,7 @@ indexed_tables = {
 candle_tables = build_candle_tables(daily_ohlc, report_data, report_date)
 # Figures for the example answers on the Agent 21 landing page.
 examples = agent21_examples.build_agent21_examples(
-    report_data, candle_tables[CANDLE_FILES[0]], PRICE_OUTLOOK_LEVELS, PRICE_OUTLOOK_YEAR, report_date
+    report_data, candle_tables[CANDLE_FILES[0]], outlook, report_date.year, report_date
 )
 
 

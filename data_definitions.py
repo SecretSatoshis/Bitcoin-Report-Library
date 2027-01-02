@@ -198,78 +198,97 @@ EARLY_INTERNET_USERS = pd.DataFrame(
 )
 EARLY_INTERNET_USERS_URL = "https://ourworldindata.org/grapher/number-of-internet-users"
 
-# The year the case levels below forecast, set by the annual Year Ahead Outlook. The
-# build fails once the report date moves past it.
-PRICE_OUTLOOK_YEAR = 2026
+# Approved target prices in Bear, Base, Bull order. Article publication is separate.
+# An unconfigured year has no forecast, never the previous year's cases.
+PRICE_OUTLOOK_CASES = {
+    2026: (70_000, 120_000, 160_000),
+    2027: (50_000, 80_000, 120_000),
+}
+
+
+def price_outlook_for(report_date) -> pd.DataFrame:
+    """Select annual targets by report year and keep independent technical levels."""
+    date = pd.Timestamp(report_date)
+    targets = PRICE_OUTLOOK_CASES.get(date.year)
+    cases = []
+    if targets is not None:
+        bear, base, bull = targets
+        if not 0 < bear < base < bull < float("inf"):
+            raise ValueError(f"{date.year} targets must satisfy 0 < Bear < Base < Bull")
+        cases = [
+            {"label": "Bull Case", "price": bull, "type": "case", "color": "#00FF88"},
+            {"label": "Base Case", "price": base, "type": "case", "color": "#FFD700"},
+            {"label": "Bear Case", "price": bear, "type": "case", "color": "#FF3B30"},
+        ]
+    levels = [row for row in TECHNICAL_LEVELS if row["start_date"] <= date.date().isoformat()]
+    return pd.DataFrame(cases + levels, columns=["label", "price", "type", "color", "start_date"]).assign(
+        outlook_year=date.year, outlook_status="approved" if cases else "pending"
+    )
+
 
 # Price outlook levels for the dashboard and weekly report. The dashboard styles its
 # cards and chart lines from `color`. Technical lines begin on `start_date`, the date
 # of the named event (weekly levels use the week's Monday). Annual cases span the chart.
 # Fixed editorial prices can differ from the candle feed's venue/close conventions;
 # these dates locate their historical reference without recalculating the prices.
-PRICE_OUTLOOK_LEVELS = pd.DataFrame(
-    [
-        {"label": "Bull Case", "price": 160000, "type": "case", "color": "#00FF88"},
-        {"label": "Base Case", "price": 120000, "type": "case", "color": "#FFD700"},
-        {"label": "Bear Case", "price": 70000, "type": "case", "color": "#FF3B30"},
-        {
-            "label": "Resistance $126,219 - 2025 ATH",
-            "start_date": "2025-10-06",
-            "price": 126219,
-            "type": "resistance",
-            "color": "#9ca3af",
-        },
-        {
-            "label": "Resistance $108,287 - 2024 ATH",
-            "start_date": "2024-12-17",
-            "price": 108287,
-            "type": "resistance",
-            "color": "#9ca3af",
-        },
-        {
-            "label": "Resistance $100,000 - Psychological Level",
-            "start_date": "2024-12-05",  # First crossing of $100,000.
-            "price": 100000,
-            "type": "resistance",
-            "color": "#9ca3af",
-        },
-        {
-            "label": "Resistance $93,638 - 2026 High Weekly Close",
-            "start_date": "2026-01-12",  # Editorial anchor confirmed by the publisher.
-            "price": 93638,
-            "type": "resistance",
-            "color": "#9ca3af",
-        },
-        {
-            "label": "Resistance $86,130 - 2025 Breakout Pivot",
-            "start_date": "2025-03-25",  # Editorial anchor confirmed by the publisher.
-            "price": 86130,
-            "type": "resistance",
-            "color": "#9ca3af",
-        },
-        {
-            "label": "Support $80,600 - Nov 2025 Low",
-            "start_date": "2025-11-21",
-            "price": 80600,
-            "type": "support",
-            "color": "#9ca3af",
-        },
-        {
-            "label": "Support $73,757 - 2024 Prior ATH",
-            "start_date": "2024-03-14",
-            "price": 73757,
-            "type": "support",
-            "color": "#9ca3af",
-        },
-        {
-            "label": "Support $46,229 - 2026 Weekly Low Close",
-            "start_date": "2026-11-30",  # Monday of the candle that closed December 6.
-            "price": 46228.97,
-            "type": "support",
-            "color": "#9ca3af",
-        },
-    ]
-)
+TECHNICAL_LEVELS = [
+    {
+        "label": "Resistance $126,219 - 2025 ATH",
+        "start_date": "2025-10-06",
+        "price": 126219,
+        "type": "resistance",
+        "color": "#9ca3af",
+    },
+    {
+        "label": "Resistance $108,287 - 2024 ATH",
+        "start_date": "2024-12-17",
+        "price": 108287,
+        "type": "resistance",
+        "color": "#9ca3af",
+    },
+    {
+        "label": "Resistance $100,000 - Psychological Level",
+        "start_date": "2024-12-05",  # First crossing of $100,000.
+        "price": 100000,
+        "type": "resistance",
+        "color": "#9ca3af",
+    },
+    {
+        "label": "Resistance $93,638 - 2026 High Weekly Close",
+        "start_date": "2026-01-12",  # Editorial anchor confirmed by the publisher.
+        "price": 93638,
+        "type": "resistance",
+        "color": "#9ca3af",
+    },
+    {
+        "label": "Resistance $86,130 - 2025 Breakout Pivot",
+        "start_date": "2025-03-25",  # Editorial anchor confirmed by the publisher.
+        "price": 86130,
+        "type": "resistance",
+        "color": "#9ca3af",
+    },
+    {
+        "label": "Support $80,600 - Nov 2025 Low",
+        "start_date": "2025-11-21",
+        "price": 80600,
+        "type": "support",
+        "color": "#9ca3af",
+    },
+    {
+        "label": "Support $73,757 - 2024 Prior ATH",
+        "start_date": "2024-03-14",
+        "price": 73757,
+        "type": "support",
+        "color": "#9ca3af",
+    },
+    {
+        "label": "Support $46,229 - 2026 Weekly Low Close",
+        "start_date": "2026-11-30",  # Monday of the candle that closed December 6.
+        "price": 46228.97,
+        "type": "support",
+        "color": "#9ca3af",
+    },
+]
 
 
 # =============================================================================

@@ -24,9 +24,15 @@ A daily release of 30 files in `csv/`, listed with checksums in `release_manifes
 The [release page](https://secretsatoshis.github.io/Bitcoin-Report-Library/) lists every
 file with its date range, size and download link.
 
-`price_outlook.csv` includes `start_date` for each support and resistance level, maintained
-in `PRICE_OUTLOOK_LEVELS` in `data_definitions.py`. It marks the named historical event;
-weekly levels use the week's Monday and the $100,000 psychological level uses its first
+`price_outlook.csv` uses the report year for `outlook_year`. Each row carries the same
+`outlook_status`. An `approved` release contains the year's Bear, Base and Bull targets
+from `PRICE_OUTLOOK_CASES` in `data_definitions.py`. This does not imply an article is
+published. A `pending` release contains only technical levels. Older releases without a
+status require all three targets. The Agent 21 snapshot uses `outlook.status` and an
+empty `outlook.cases` list while pending.
+
+Each support and resistance level in `TECHNICAL_LEVELS` has a `start_date` for its historical event.
+Weekly levels use the week's Monday and the $100,000 psychological level uses its first
 crossing. Annual cases leave this field blank and span the chart. The dashboard draws dated
 levels as solid lines with labels above their right end; the annual cases remain dashed.
 The date locates the reference event without changing its editorial price to match a

@@ -1013,6 +1013,43 @@ function buildRegimeSummary(params: {
   sentences.push(`${second}.`);
   return sentences;
 }
+export function outlookCases(levels: Row[], date: string): Row[] {
+  const year = date.slice(0, 4);
+  if (levels.some((r) => r.outlook_year !== year))
+    throw new Error("Outlook year differs from report year");
+  for (const row of levels) {
+    if (!["case", "support", "resistance"].includes(row.type))
+      throw new Error("Unknown outlook level type");
+    if (needed(row.price, "outlook price") <= 0)
+      throw new Error("Outlook prices must be positive");
+    if (("start_date" in row || "outlook_status" in row) && row.type !== "case") {
+      const start = row.start_date;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(start) ||
+          !Number.isFinite(Date.parse(start)) ||
+          new Date(start).toISOString().slice(0, 10) !== start || start > date)
+        throw new Error(`Invalid outlook start date for ${row.label}`);
+    }
+  }
+  const cases = levels
+    .filter((r) => r.type === "case")
+    .sort((a, b) => needed(a.price, "price") - needed(b.price, "price"));
+  const status = levels[0]?.outlook_status ?? "approved";
+  if (levels.some((row) => (row.outlook_status ?? "approved") !== status))
+    throw new Error("Inconsistent outlook status");
+  if (status === "pending") {
+    if (cases.length || !["support", "resistance"].every((kind) => levels.some((row) => row.type === kind)))
+      throw new Error("Pending outlook requires only dated technical levels");
+  } else if (
+    status !== "approved" ||
+    cases.length !== 3 ||
+    cases.some((row, i) => row.label !== ["Bear Case", "Base Case", "Bull Case"][i]) ||
+    new Set(cases.map((row) => Number(row.price))).size !== 3
+  ) {
+    throw new Error("Three ordered Bear, Base and Bull cases are required");
+  }
+  return cases;
+}
+
 export function createDashboard(
   t: Tables,
   release: ReleaseManifest,
@@ -1025,24 +1062,7 @@ export function createDashboard(
     d = new Date(date + "T00:00:00Z");
   if (release.schema_version !== 1 || release.release_id !== date)
     throw new Error("Invalid release manifest");
-  if (t["price_outlook.csv"].some((r) => r.outlook_year !== year))
-    throw new Error("Outlook year differs from report year");
-  for (const row of t["price_outlook.csv"]) {
-    if (!["case", "support", "resistance"].includes(row.type))
-      throw new Error("Unknown outlook level type");
-    if ("start_date" in row && row.type !== "case") {
-      const start = row.start_date;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(start) ||
-          !Number.isFinite(Date.parse(start)) ||
-          new Date(start).toISOString().slice(0, 10) !== start || start > date)
-        throw new Error(`Invalid outlook start date for ${row.label}`);
-    }
-  }
-  const cases = t["price_outlook.csv"]
-    .filter((r) => r.type === "case")
-    .sort((a, b) => needed(a.price, "price") - needed(b.price, "price"));
-  if (cases.length !== 3 || new Set(cases.map((r) => r.label)).size !== 3)
-    throw new Error("Three unique annual cases are required");
+  const cases = outlookCases(t["price_outlook.csv"], date);
   const definitions = [
     ["Bitcoin Price USD", "Bitcoin Price", "usd", "BTC daily close in USD."],
     [

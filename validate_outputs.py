@@ -15,6 +15,7 @@ import pandas as pd
 from annual_data import ANNUAL_REFERENCE_FILE, ANNUAL_SERIES
 from candle_data import CANDLE_FILES, validate_candle_exports
 from etf import ETF_FILES
+from freshness import assert_price_outlook_current
 from etf.build import MIN_AUM_COVERAGE_FOR_FLOWS
 from data_definitions import FUNDAMENTALS_TEMPLATE, STOCK_TICKERS
 from data_definitions import REPORT_DATE as CLOCK_REPORT_DATE
@@ -956,6 +957,10 @@ def _validate_outlook_levels(frames, report_date, errors):
     table = frames.get("price_outlook.csv")
     if table is None or not REQUIRED_COLUMNS["price_outlook.csv"].issubset(table.columns):
         return
+    try:
+        assert_price_outlook_current(report_date, table)
+    except RuntimeError as exc:
+        errors.append(f"price_outlook.csv: {exc}")
     if not table["type"].isin(["case", "support", "resistance"]).all():
         errors.append("price_outlook.csv: unknown level type")
     technical = table.loc[table["type"].isin(["support", "resistance"]), "start_date"]

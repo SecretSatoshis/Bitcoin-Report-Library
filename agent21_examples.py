@@ -122,6 +122,7 @@ def outlook_facts(report_data: pd.DataFrame, candles: pd.DataFrame, levels: pd.D
 
     return {
         "year": int(year),
+        "status": "pending" if cases.empty else "approved",
         "close": _price(close),
         "previous_year_close": _price(prior_year.iloc[-1]),
         "days_left_in_year": int((pd.Timestamp(f"{end.year}-12-31") - end).days),

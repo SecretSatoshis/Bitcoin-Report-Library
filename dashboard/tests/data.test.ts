@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { loadVerified, prepareData, hash, root } from "../scripts/prepare-data";
 import {
   createDashboard,
+  outlookCases,
   seasonalPayload,
   parseCSV,
   num,
@@ -217,6 +218,44 @@ test("price view anchors history to the data date and reserves a year without fu
       assert.ok(view.series!.every(s => s.values.length === view.candles!.length));
     }
   }
+});
+
+test("January targets require the new year, distinct ordered prices and a single status", () => {
+  const date = "2027-01-01";
+  const levels = ["Bear Case", "Base Case", "Bull Case"].map((label, i) => ({
+    label, type: "case", price: ["50000", "80000", "120000"][i],
+    outlook_year: "2027", outlook_status: "approved",
+  }));
+  assert.deepEqual(outlookCases(levels, date), levels);
+  for (const change of [
+    { outlook_year: "2026" }, { price: "80000" }, { price: "90000" },
+    { label: "Base Case" }, { outlook_status: "pending" }, { price: "0" },
+  ]) {
+    assert.throws(() => outlookCases([{ ...levels[0], ...change }, ...levels.slice(1)], date));
+  }
+  assert.throws(() => outlookCases(levels.slice(1), date));
+  assert.throws(() => outlookCases(levels.map((row) => ({ ...row, outlook_status: "pending" })), date));
+  const pending = ["support", "resistance"].map((type, i) => ({
+    type, price: i ? "86130" : "46228.97", outlook_status: "pending", outlook_year: "2027",
+    start_date: i ? "2025-03-25" : "2026-11-30",
+  }));
+  assert.deepEqual(outlookCases(pending, date), []);
+  assert.throws(() => outlookCases(pending.map((row) => ({ ...row, outlook_status: "" })), date));
+});
+
+test("pending outlook retains market data and technical lines without annual cards or article CTA", () => {
+  const copy = structuredClone(tables);
+  copy["price_outlook.csv"] = ["support", "resistance"].map((type, i) => ({
+    type, label: type, price: i ? "100000" : "80600", outlook_status: "pending", outlook_year: "2026",
+    start_date: i ? "2024-12-05" : "2025-11-21", color: "#9ca3af",
+  }));
+  const dashboard = createDashboard(copy, release, colors, events);
+  assert.deepEqual(dashboard.metrics, data().metrics);
+  assert.deepEqual(dashboard.cases, []);
+  assert.equal(dashboard.charts[0].referenceLines!.length, 2);
+  assert.match(renderDashboard(dashboard), /price targets are pending/);
+  assert.doesNotMatch(renderDashboard(dashboard), /class="case-grid"|Bitcoin Outlook on Substack/);
+  assert.doesNotMatch(renderDashboard(data()), /Bitcoin Outlook on Substack/);
 });
 
 test("dated technical levels retain their event dates and chart style without changing annual cases", () => {

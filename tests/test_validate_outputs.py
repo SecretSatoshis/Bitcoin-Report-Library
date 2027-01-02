@@ -22,11 +22,11 @@ from validate_outputs import (
 
 class OutputValidationTests(unittest.TestCase):
     def test_price_level_dates_are_required_only_for_technical_lines(self):
-        from data_definitions import PRICE_OUTLOOK_LEVELS, PRICE_OUTLOOK_YEAR
+        from data_definitions import price_outlook_for
 
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            table = PRICE_OUTLOOK_LEVELS.assign(outlook_year=PRICE_OUTLOOK_YEAR)
+            table = price_outlook_for("2026-12-06")
             rules = {"price_outlook.csv": RowBounds(1, 100)}
             table.to_csv(directory / "price_outlook.csv", index=False)
             self.assertEqual(validate_outputs(directory, "2026-12-06", rules=rules), [])

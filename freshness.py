@@ -12,7 +12,7 @@ import pandas as pd
 
 from data_definitions import (
     BRK_METRICS,
-    PRICE_OUTLOOK_YEAR,
+    PRICE_OUTLOOK_CASES,
     REFERENCE_DATA_MAX_AGE_DAYS,
     REFERENCE_DATA_VINTAGES,
 )
@@ -309,18 +309,31 @@ def assert_onchain_freshness(data: pd.DataFrame, report_date, metrics=None) -> N
 
 
 
-def assert_price_outlook_current(report_date, outlook_year: int = PRICE_OUTLOOK_YEAR) -> None:
-    """Raise when the price outlook is not for the report date's year.
-
-    Otherwise the first run of a new year would publish last year's levels as current.
-    """
-    report_date = pd.to_datetime(report_date).normalize()
-    if int(outlook_year) != report_date.year:
-        raise RuntimeError(
-            f"Price outlook is for {outlook_year} but the report date is "
-            f"{report_date.date()}. Publish the new Year Ahead Outlook and update "
-            "PRICE_OUTLOOK_YEAR and PRICE_OUTLOOK_LEVELS in data_definitions.py."
-        )
+def assert_price_outlook_current(report_date, levels: pd.DataFrame) -> None:
+    """Reject stale or incomplete targets. Pending releases still carry dated levels."""
+    year = pd.Timestamp(report_date).year
+    if levels.empty or not levels["outlook_year"].eq(year).all():
+        raise RuntimeError(f"Expected price outlook for {year}")
+    cases = levels[levels["type"] == "case"].sort_values("price")
+    targets = PRICE_OUTLOOK_CASES.get(year)
+    status = "approved" if targets is not None else "pending"
+    # Legacy releases predate the status field and always required all three cases.
+    if "outlook_status" not in levels:
+        if status != "approved":
+            raise RuntimeError("Missing pending outlook status")
+    elif not levels["outlook_status"].eq(status).all():
+        raise RuntimeError(f"Expected {status} outlook status for {year}")
+    prices = pd.to_numeric(levels["price"], errors="coerce")
+    if not (np.isfinite(prices) & prices.gt(0)).all():
+        raise RuntimeError("Outlook prices must be positive and finite")
+    if targets is None:
+        if not cases.empty:
+            raise RuntimeError("Pending outlook cannot include annual cases")
+    elif (cases["label"].tolist() != ["Bear Case", "Base Case", "Bull Case"]
+          or tuple(cases["price"]) != targets):
+        raise RuntimeError(f"Expected the three approved {year} cases in increasing price order")
+    if not {"support", "resistance"}.issubset(levels["type"]):
+        raise RuntimeError("Outlook requires support and resistance levels")
 
 
 def assert_reference_data_fresh(
