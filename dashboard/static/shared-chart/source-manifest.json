@@ -1,7 +1,7 @@
 {
   "source": "Bitcoin-Chart-Library",
   "files": {
-    "renderer.js": "a8247f5056ae97938fbe0a1a7347a7f6c71ac458af54b7d17ea21ef9ef8ad0a5",
+    "renderer.js": "859a811da611a2ed2b903d0d27c9c4d34ea3fe730a54d3fec70467953121cdb2",
     "chart.html": "04acec88f951f38bad530fb828f66b3c6e4a5777146ef1e7bd11140f872b7f4f",
     "chart.css": "dfa973971d619e451f99f0f2f3b9e53eeaae8a221efcd686c049d6c842282d68",
     "site.css": "e2fc113d159f7e2c2ea4c1f30200f92c8d35003b974adebf24acac6b43631487",
@@ -14,7 +14,7 @@
     "FONT_MONO": "assets/JetBrainsMono-latin.1e06740a02a443fb.woff2",
     "FONT_DISPLAY": "assets/Syne-latin.cfff412005eed2f0.woff2",
     "STYLE": "assets/chart.8a927f07d11961b8.css",
-    "RENDERER": "assets/renderer.a8247f5056ae9793.js",
+    "RENDERER": "assets/renderer.859a811da611a2ed.js",
     "RUNTIME": "assets/lightweight-charts.e21cc5caa0226ef3.js",
     "LICENSE": "assets/LICENSE",
     "NOTICEFILE": "assets/NOTICE"
@@ -28,13 +28,13 @@
     "assets/JetBrainsMono-latin.1e06740a02a443fb.woff2": "1e06740a02a443fb7f3eeda8fcaa685a0f6c620e3f01e6666e847295469ce3ad",
     "assets/Syne-latin.cfff412005eed2f0.woff2": "cfff412005eed2f0152d1c110c78ac564642b943e64322fbd687083177d6fa70",
     "assets/chart.8a927f07d11961b8.css": "8a927f07d11961b8fa8150bf6db3783fdf5d1da5e76defca57c76576eb7683c5",
-    "assets/renderer.a8247f5056ae9793.js": "a8247f5056ae97938fbe0a1a7347a7f6c71ac458af54b7d17ea21ef9ef8ad0a5",
+    "assets/renderer.859a811da611a2ed.js": "859a811da611a2ed2b903d0d27c9c4d34ea3fe730a54d3fec70467953121cdb2",
     "assets/lightweight-charts.e21cc5caa0226ef3.js": "e21cc5caa0226ef30bd8549c50b9ef926615f2a4ee6b4e486353477a55f598cf",
     "assets/LICENSE": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823",
     "assets/NOTICE": "f76c6afab94884448f0426e30d6e9d555ca7247894cd3484e477d2f87513036e",
     "frame.html": "6165b64927683786e6cb0c9ec2c05fb4ed3f712c9c8e6471dacb9931fe138731",
     "seasonal-mtd.html": "25763ee64e7fe24bee72058964daeefdfa86cc758e42d0a19817635f67484482",
     "seasonal-ytd.html": "0c40bf25e3d05c28419b6f06406c7782b0a29c16a376eed47e74ef68cc8d1f41",
-    "embed-host.js": "ea708f433bb5c89138663c9c9df74f57980d1b59c016c56952dd012d25343328"
+    "embed-host.js": "bbdaebfcdc59927cd25bbba960a4dc55bb5f588afbf0f0f1f8156450f144909c"
   }
 }

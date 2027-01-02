@@ -170,29 +170,60 @@ reconstructed cohorts, current Puell and inflation definitions, and compatibilit
 | [Our World in Data](https://ourworldindata.org/grapher/number-of-internet-users) | World internet users, 1990–2004, kept by hand | CC BY 4.0 |
 | [Crypto.com](https://crypto.com/research) | Yearly estimates of bitcoin owners, kept by hand with each report linked | Crypto.com's terms |
 | US spot bitcoin ETF issuers and [SEC EDGAR](https://www.sec.gov/edgar/search/) | Each fund's daily holdings, shares and NAV, collected from 2026-09-30, and its 10-Q and 10-K quarter ends | Each issuer's terms; SEC filings are public |
-| [TFTC — tftc.io/bitcoin-etf-flows](https://www.tftc.io/bitcoin-etf-flows), from [SoSoValue](https://sosovalue.com/assets/etf/us-btc-spot) | Per-fund daily ETF flows for the days a fund has not yet published its own data (`provisional`), or cannot be read (`daily flows`) | CC BY 4.0 |
+| [The Commoner Bitcoin ETF Tracker by TFTC](https://www.tftc.io/bitcoin-etf-flows/) | Supplemental fund flows. Data provided by [SoSoValue](https://sosovalue.com/assets/etf/us-btc-spot), with older issuer history compiled by [Farside Investors](https://farside.co.uk/bitcoin-etf-flow-all-data/). | [TFTC's source notice](https://www.tftc.io/bitcoin-etf-flows/data.json) limits CC BY 4.0 to TFTC's own work. Underlying provider terms apply. |
 
 A fetched annual series that fails to download reuses its rows from the previous release,
 which keep their original `retrieved_date`. A series that changes its format, or falls more
 than three years behind, stops the release.
 
-The ETF files never stop the release. Each run adds that day's positions to
-`etf_snapshots.csv`, carried from release to release. Flows are dated by trade day, and every
-day before collection began is fitted to the funds' exact SEC quarter-end holdings.
+### How to read the US spot Bitcoin ETF data
 
-Issuers publish a trading day's creations and redemptions late: BlackRock's public share count
-for a trade day appears with the next business day's data. Until a fund publishes a day, its
-flow comes from the per-fund flow dataset above and is marked `provisional` in `btc_source`;
-the next run replaces it with the issuer's own figure, and logs any difference above $2M. A
-fund whose own data has been out for more than two trading days (its reader is failing) is
-filled the same way and marked `daily flows`. When an issuer resumes reporting,
-`exact + daily flows` identifies confirmed holdings paired with a TFTC flow. Accumulated
-drift goes into `other_change_btc`. Without a usable flow the row is marked
-`exact + unknown flow` and excluded from flow coverage. Two consecutive observations
-of shares allow the builder to calculate creations and redemptions again. Fidelity’s
-daily PDF is resolved through its document menu each run. A day neither source has is
-`carried forward`. If collection fails entirely, the previous release's ETF files are
-republished.
+A flow measures creations less redemptions. It excludes secondary-market trading volume.
+A change in dollar assets also includes price moves. A change in bitcoin held can include
+fees, trust transfers and reconciliation adjustments. Neither change alone proves investor demand.
+
+- **Universe and dates.** Use NYSE sessions, including early closes, starting January 11, 2024.
+  The original ten funds are joined by the Grayscale Mini Trust (BTC) on July 31, 2024
+  and Morgan Stanley (MSBT) on April 8, 2026. Keep ARKB as the stable key for 21Shares
+  (now TBIT). The August 2026 change of index and December ticker change are separate events.
+  A settlement-dated share count moves back one exchange session, even when an issuer misses a file.
+  IBIT and EZBC publish holdings and shares on different bases.
+- **Fund flows.** For adjacent observed share counts, adjust yesterday's shares for a split,
+  subtract that amount from today's shares, and multiply the difference by today's NAV for
+  dollars or today's BTC per share for coins. Where shares are inferred from rounded NAV and
+  assets, a basket count is used only when unique. Balances based on shares use a smoothed
+  NAV/index ratio or the Grayscale fee schedule and are calibrated to actual observations.
+  Before direct collection, some histories were reconstructed using SEC balances.
+  A change to a fitted balance belongs in `other_change_btc`, outside net flows.
+- **Gaps.** `btc_source` identifies the balance. `flow_source` separately identifies
+  `shares`, `holdings`, `estimated`, `provisional` or `unavailable`. An observed balance
+  can have an unknown or provisional flow. Secondary trade-date data can fill an issuer
+  gap and the first session after it. Missing flows stay blank. Provisional and modeled
+  observations can change when new source data arrives.
+- **Daily totals.** Each session lists `expected_funds`, `flow_funds`, and `flow_status`.
+  A single unknown fund flow suppresses both totals. A real zero is included. Status is
+  `provisional` when any flow uses secondary data, otherwise `estimated` when any uses a
+  model or balance change, otherwise `complete`. Unavailable coverage is `incomplete`.
+  Cumulative flows and entry price are blank on incomplete dates and resume across
+  available sessions. Check `incomplete_sessions` before claiming an uninterrupted total.
+  Each fund's `market_share_pct` is its share of BTC held. Sum dollars and BTC separately.
+- **Entry price.** `flow_weighted_entry_price` models a pool starting with no inherited
+  coins. Daily net creations add BTC and dollars to the pool. Net redemptions remove
+  coins and their proportional cost at the prior average, capped at the modeled balance.
+  It estimates average net creation cost and cannot establish investor purchase prices.
+- **SEC filings.** Use `quarter_end` for the accounting date and `trade_date` for the
+  last trading session on or before it. Reported coin quantities use tagged facts or
+  the fund's dated filing text. `fair value / price` marks an estimate. Each reported
+  balance has its own implied accounting price. The ALL row includes only funds with
+  costs, counted in `funds_with_cost`. It divides covered cost by covered BTC.
+  The difference from the trade-date series is disclosed as `daily_vs_sec_pct`.
+- **Monitoring.** Check [collector health](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_health.json)
+  alongside the [release manifest](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/release_manifest.json).
+  The GitHub run summary lists source age and coverage. `flow_checks` compares non-secondary
+  rows with the supplemental feed and flags absolute differences over $2 million.
+  That feed can share issuers with the model, so agreement alone cannot validate a row.
+  The collector can reuse a verified prior release on failure. Check `status` and
+  `data_through` before treating a file as fresh.
 
 ## Reading the data
 

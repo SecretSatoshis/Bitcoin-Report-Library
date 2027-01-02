@@ -15,6 +15,7 @@ import pandas as pd
 from annual_data import ANNUAL_REFERENCE_FILE, ANNUAL_SERIES
 from candle_data import CANDLE_FILES, validate_candle_exports
 from etf import ETF_FILES
+from etf.quality import verify_series
 from freshness import assert_price_outlook_current
 from etf.build import MIN_AUM_COVERAGE_FOR_FLOWS
 from data_definitions import FUNDAMENTALS_TEMPLATE, STOCK_TICKERS
@@ -142,6 +143,7 @@ RETAINED_OUTPUTS = {
     "correlation_matrix.csv",
     "etf_daily.csv",
     "etf_totals_daily.csv",
+    "etf_quarterly.csv",
     ANNUAL_REFERENCE_FILE,
     "fundamentals_table.csv",
     "cycle_low_data.csv",
@@ -1071,6 +1073,14 @@ def _validate_etf(frames, errors):
         return
     if daily.duplicated(["fund", "date"]).any():
         errors.append("etf_daily.csv: a fund repeats a date")
+        return
+    if totals.date.duplicated().any():
+        errors.append("etf_totals_daily.csv: duplicate trading date")
+        return
+    # Validate the legacy release too during rollout. New releases also carry
+    # independent per-fund flow provenance and daily basket counts.
+    if "flow_source" in daily or "flow_status" in totals:
+        errors.extend(verify_series(daily, totals, frames.get("etf_quarterly.csv")))
     held = pd.to_numeric(daily["btc_held"], errors="coerce")
     if held.lt(0).any():
         errors.append("etf_daily.csv: negative holdings")

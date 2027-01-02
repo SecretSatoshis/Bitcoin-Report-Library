@@ -11,6 +11,7 @@ import csv
 import html
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -21,6 +22,7 @@ import zipfile
 from functools import wraps
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .common import (
@@ -59,9 +61,8 @@ def clear_caches() -> None:
     for fn in _CACHED_FUNCTIONS:
         fn.cache_clear()
 
-# Provisional per-fund daily flows in USD: TFTC's open dataset (CC BY 4.0, attribution "TFTC —
-# tftc.io/bitcoin-etf-flows"), which takes them from SoSoValue. They fill only the days the
-# issuers have not yet published, and are published as "provisional" (see etf.build).
+# Provisional USD flows from The Commoner Bitcoin ETF Tracker by TFTC. Its licenseNote
+# distinguishes TFTC's work from the underlying SoSoValue and Farside figures.
 PROVISIONAL_FLOWS = "https://www.tftc.io/bitcoin-etf-flows/data.json"
 IBIT_HOLDINGS = "https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf/latest-holdings.csv"
 IBIT_DOWNLOAD = ("https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/"
@@ -77,9 +78,9 @@ FBTC_PDF = ("https://www.actionsxchangerepository.fidelity.com/ShowDocument/docu
             "&applicationId=MFL&securityId=315948109&docType=DALY&docFormat=pdf&securityIdType=CUSIP"
             "&collectionId={collection_id}&docName=FBTC_Holdings.pdf&criticalIndicator=Y&pdfReaderStatus=Y")
 BITB_PAGE = "https://bitbetf.com/"
-ARKB_CSV = "https://assets.ark-funds.com/fund-documents/funds-etf-csv/ARK_21SHARES_BITCOIN_ETF_ARKB_HOLDINGS.csv"
 # Same trust (CIK 1869699). Keep ARKB as the release key across the ticker change.
 # https://www.21shares.com/en-us/products-us/tbit
+ARKB_DETAILS = "https://api.secondary.21shares.com/api/product_details/TBIT"
 ARKB_HISTORY = "https://api.secondary.21shares.com/api/product_valuation_history/TBIT"
 HODL_HOLDINGS = "https://www.vaneck.com/Main/HoldingsBlock/GetDataset/?blockId=348327&pageId=243755&ticker=HODL"
 HODL_HISTORY = "https://www.vaneck.com/us/en/investments/bitcoin-etf-hodl/downloads/fundhistoprices/"
@@ -277,21 +278,33 @@ def bitb_current() -> tuple[Snapshot, list[dict]]:
         item for item in holdings["basket"]
         if (item.get("name") or item.get("companyName")) == "BITCOIN"
     )
-    wallets = _bitb_json(page, "walletBalances", expect=list)
-    as_of = holdings["asOfDate"]
+    # The new product page omits wallet disclosures. They are supplemental
+    # and can have a different cutoff from the published investment book.
+    try:
+        wallets = _bitb_json(page, "walletBalances", expect=list)
+    except ValueError:
+        wallets = []
+    as_of = iso_date(holdings["asOfDate"], "%Y-%m-%d")
     btc_held = float(bitcoin["assetInTrust"] if "assetInTrust" in bitcoin else bitcoin["shares"])
     btc_per_share = float(bitcoin["assetPerShare"]) if bitcoin.get("assetPerShare") else None
-    net_assets = float(bitcoin["marketValue"])
     shares = (
         round(btc_held / btc_per_share)
         if btc_per_share and btc_per_share > 0
         else float(_bitb_json(page, "sharesOutstanding", expect=(int, float)))
     )
-    nav_obj = _bitb_json(page, "navMarketPrice", "navAndMarketPrice", expect=dict)
-    raw_nav = nav_obj.get("nav")
-    nav_val = float(raw_nav["value"]) if isinstance(raw_nav, dict) else float(raw_nav)
-    nav_date = nav_obj.get("asOfDate")
-    nav = nav_val if nav_date in (None, as_of) else (net_assets / shares if shares > 0 else None)
+    if not (math.isfinite(btc_held) and math.isfinite(shares) and shares > 0):
+        raise ValueError("BITB: invalid holdings or shares outstanding")
+    # A separately dated price card may be a session behind. Match by date,
+    # and never substitute the gross BTC market value for the fund's NAV.
+    nav = None
+    try:
+        history = bitb_nav_history()
+        same_day = history.loc[history["date"] == as_of, "nav"]
+        if len(same_day) == 1:
+            nav = float(same_day.iloc[0])
+    except (KeyError, ValueError, TypeError, IndexError):
+        # The independent NAV reader reports a missing or malformed chart.
+        pass
     snapshot = Snapshot(
         "BITB",
         as_of,
@@ -300,52 +313,113 @@ def bitb_current() -> tuple[Snapshot, list[dict]]:
         shares_outstanding=float(shares),
         btc_per_share=btc_per_share,
         nav=nav,
-        net_assets=net_assets,
+        net_assets=nav * shares if nav is not None else None,
     )
-    wallet_total = sum(w["balance"] for w in wallets if w.get("active"))
-    snapshot.note = f"{len(wallets)} custody addresses holding {wallet_total:,.8f} BTC"
+    if wallets:
+        active = [w for w in wallets if isinstance(w, dict) and w.get("active")]
+        if all(isinstance(w.get("balance"), (int, float)) for w in active):
+            wallet_total = sum(w["balance"] for w in active)
+            snapshot.note = f"{len(active)} custody addresses holding {wallet_total:,.8f} BTC"
     return snapshot, wallets
 
 
 def bitb_nav_history() -> pd.DataFrame:
     """Daily NAV from the page's chart data (handles both RSC UTC objects and legacy NY arrays)."""
-    nav_obj = _bitb_json(_bitb_page(), "navMarketPrice", "navAndMarketPrice", expect=dict)
-    points = nav_obj["chart"]["nav"]
+    page = _bitb_page()
+    try:
+        points = _bitb_json(page, "navSeries", expect=list)
+        # New format uses UTC midnight. Converting it to New York time would
+        # move each valuation back a day, including Mondays onto Sundays.
+        utc_series = True
+    except ValueError:
+        points = _bitb_json(page, "navMarketPrice", "navAndMarketPrice", expect=dict)["chart"]["nav"]
+        utc_series = False
+    if not points:
+        raise ValueError("BITB: no NAV observations")
     if points and isinstance(points[0], dict):
         stamps = pd.to_datetime([point["t"] for point in points], unit="ms", utc=True)
         navs = [float(point["v"]) for point in points]
     else:
-        stamps = pd.to_datetime([point[0] for point in points], unit="ms", utc=True).tz_convert("America/New_York")
+        stamps = pd.to_datetime([point[0] for point in points], unit="ms", utc=True)
+        if not utc_series:
+            stamps = stamps.tz_convert("America/New_York")
         navs = [float(point[1]) for point in points]
-    return pd.DataFrame({"date": stamps.strftime("%Y-%m-%d"), "nav": navs})
+    if stamps.hasnans or not all(math.isfinite(v) and v > 0 for v in navs):
+        raise ValueError("BITB: invalid NAV observation")
+    frame = pd.DataFrame({"date": stamps.strftime("%Y-%m-%d"), "nav": navs}).drop_duplicates()
+    if frame["date"].duplicated().any():
+        raise ValueError("BITB: conflicting NAV values for a single session")
+    return frame.sort_values("date").reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------- ARKB
 
 def arkb_current() -> Snapshot:
-    rows = list(csv.DictReader(io.StringIO(get(ARKB_CSV).text)))
-    bitcoin = next(row for row in rows if (row.get("company") or "").upper() == "BITCOIN")
-    published = pd.Timestamp(iso_date(bitcoin["date"], "%m/%d/%Y"))
-    # ARK stamps the file with the next trading day; the position is the prior close.
-    as_of = previous_us_trading_day(published).date().isoformat()
-    return Snapshot("ARKB", as_of, number(bitcoin["shares"]), ARKB_CSV, net_assets=number(bitcoin["market value ($)"]),
-                    note=f"file dated {published.date()}; whole coins only")
+    """21Shares dates these holdings by valuation, unlike the retired ARK CSV."""
+    product = get(ARKB_DETAILS).json()["data"]
+    if product["ticker"] != "TBIT" or product["currency"]["short_name"] != "USD":
+        raise ValueError("TBIT: unexpected product or currency")
+    bitcoin = [row for row in product["constituents"] if row.get("ticker") == "BTC"]
+    if len(bitcoin) != 1:
+        raise ValueError("TBIT: expected a single bitcoin constituent")
+    as_of = iso_date(product["valuation_date"], "%Y-%m-%d")
+    coins = float(bitcoin[0]["quantity"])
+    shares = float(product["total_units_outstanding"])
+    nav = float(product["nav_per_unit"])
+    assets = float(product["total_nav"])
+    if not all(math.isfinite(v) and v > 0 for v in (coins, shares, nav, assets)):
+        raise ValueError("TBIT: invalid holdings or valuation")
+    if not math.isclose(assets / shares, nav, abs_tol=0.00501):
+        raise ValueError("TBIT: per-unit NAV does not match total NAV and shares")
+    return Snapshot("ARKB", as_of, coins, ARKB_DETAILS, shares_outstanding=shares,
+                    nav=nav, net_assets=assets, note="21Shares TBIT valuation-date holdings")
 
 
 def arkb_history() -> pd.DataFrame:
     """21Shares' daily valuation record: units outstanding, total NAV and the index price."""
     rows = [row for row in get(ARKB_HISTORY).json()["data"]
             if row.get("total_nav") and row.get("total_units_outstanding") and row.get("index")]
-    return pd.DataFrame({
+    frame = pd.DataFrame({
         "date": [row["valuation_date"] for row in rows],
         "nav": [float(row["nav_per_share"]) for row in rows],
         "shares_outstanding": [float(row["total_units_outstanding"]) for row in rows],
         "net_assets": [float(row["total_nav"]) for row in rows],
         "index_price": [float(row["index"]) for row in rows],
     }).sort_values("date").reset_index(drop=True)
+    # The per-unit field occasionally repeats a stale observation. Trust AUM
+    # divided by units only when the result tracks the surrounding BTC per
+    # share at this fund's own index. Otherwise keep a gap for reconciliation.
+    implied = frame.net_assets / frame.shares_outstanding
+    discrepancy = (implied - frame.nav).abs() > 0.006
+    per_coin = implied / frame.index_price
+    typical = per_coin.where(~discrepancy).rolling(9, center=True, min_periods=2).median()
+    supported = (per_coin / typical - 1).abs() < 0.002
+    frame.loc[discrepancy & supported, "nav"] = implied
+    unresolved = discrepancy & ~supported
+    if unresolved.any():
+        warnings.warn("TBIT: omitted inconsistent valuations without benchmark confirmation",
+                      RuntimeWarning, stacklevel=2)
+    return frame.loc[~unresolved].reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------- HODL
+
+def _basket_shares(frame: pd.DataFrame, basket: int | pd.Series, nav_tolerance: float) -> pd.Series:
+    """Infer shares only if the disclosed assets and rounded NAV imply a unique basket count.
+
+    The raw quotient wiggles with NAV rounding even on days with no creations.
+    The bounds allow for AUM rounded to cents. Leave uncertain counts missing.
+    """
+    assets, nav = frame["net_assets"], frame["nav"]
+    nav = nav.where(nav > nav_tolerance)
+    lower = np.ceil((assets - 0.005) / (nav + nav_tolerance) / basket)
+    upper = np.floor((assets + 0.005) / (nav - nav_tolerance) / basket)
+    valid = np.isfinite(lower) & (lower == upper) & (lower > 0)
+    if not valid.all():
+        warnings.warn(f"Ambiguous ETF basket counts on {int((~valid).sum())} observations",
+                      RuntimeWarning, stacklevel=2)
+    return (lower * basket).where(valid)
+
 
 def hodl_current() -> Snapshot:
     data = get(HODL_HOLDINGS, headers={"User-Agent": CHROME_HEADERS["User-Agent"]}).json()
@@ -366,7 +440,12 @@ def hodl_history() -> pd.DataFrame:
         "index_price": [number(r["Index Level"]) for r in records],
         "traded": [r.get("Volume") not in (None, "", "--") for r in records],
     })
-    frame["shares_outstanding"] = frame["net_assets"] / frame["nav"]
+    # VanEck's 10-K (CIK 1838028): 50k baskets until March 4, 2024, then 25k.
+    # Ignore pre-launch seed positions. The issuer's four-place NAV can be
+    # double-rounded through five places (maximum error 0.000055).
+    frame = frame.loc[frame["date"] >= "2024-01-10"].copy()
+    basket = frame["date"].lt("2024-03-04").map({True: 50_000, False: 25_000})
+    frame["shares_outstanding"] = _basket_shares(frame, basket, 0.000055)
     return frame
 
 
@@ -384,6 +463,14 @@ def _msbt_unwrap(payload: dict, label: str) -> dict:
     if not isinstance(payload, dict):
         raise ValueError(f"MSBT {label}: expected JSON object, got {type(payload).__name__}")
     return payload.get("en") if isinstance(payload.get("en"), dict) else payload
+
+
+def _msbt_date(*documents: dict) -> str | None:
+    for doc in documents:
+        raw = doc.get("effectiveDate") or doc.get("asOfDate")
+        if raw:
+            return iso_date(raw, "%m/%d/%Y", "%Y-%m-%d", "%b %d, %Y")
+    return None
 
 
 def msbt_current() -> Snapshot:
@@ -409,10 +496,9 @@ def msbt_current() -> Snapshot:
     if bitcoin is None:
         raise ValueError("MSBT holdings payload contains no BITCOIN row")
 
-    raw_date = holdings.get("effectiveDate") or holdings.get("asOfDate")
-    if not raw_date:
+    as_of = _msbt_date(holdings)
+    if not as_of:
         raise ValueError("MSBT holdings payload missing effectiveDate")
-    as_of = iso_date(raw_date, "%m/%d/%Y", "%Y-%m-%d", "%b %d, %Y")
 
     raw_qty = bitcoin.get("quantity") if bitcoin.get("quantity") is not None else bitcoin.get("shares")
     if raw_qty is None:
@@ -422,16 +508,25 @@ def msbt_current() -> Snapshot:
     currencies = (share_classes[0].get("currencies") or []) if share_classes else []
     pricings = (currencies[0].get("pricings") or {}) if currencies else {}
     raw_nav = pricings.get("nav6f") or pricings.get("nav2f") or pricings.get("nav")
-    nav = number(raw_nav) if raw_nav is not None else None
+    nav = (number(raw_nav) if raw_nav is not None and _msbt_date(
+        pricings, currencies[0], share_classes[0], pricing
+    ) == as_of else None)
 
     raw_total = net_assets.get("value2f") if isinstance(net_assets, dict) else None
     if raw_total is None and isinstance(net_assets, dict):
         raw_total = net_assets.get("value")
-    total = number(raw_total) * 1e6 if raw_total is not None else None
-    shares = total / nav if total is not None and nav and nav > 0 else None
+    total = (number(raw_total) * 1e6 if raw_total is not None
+             and _msbt_date(net_assets, net_assets_doc) == as_of else None)
+    # Net assets are in millions, usually rounded to $10k. Never export a
+    # fractional raw quotient as a published share count. MSBT issues 10k baskets.
+    shares = None
+    if total is not None and nav and nav > 0 and pricings.get("nav6f"):
+        candidate = round(total / nav / 10_000) * 10_000
+        if candidate > 0 and abs(candidate * nav - total) <= 5_000 + 0.0000005 * candidate:
+            shares = candidate
 
     return Snapshot("MSBT", as_of, number(raw_qty), holdings_url, shares_outstanding=shares,
-                    nav=nav, net_assets=total, note="shares = net assets (to $10k) / NAV")
+                    nav=nav, net_assets=total, note="shares inferred from rounded net assets and NAV" if shares else "")
 
 
 def msbt_nav_history() -> pd.DataFrame:
@@ -452,7 +547,13 @@ def brrr_current() -> Snapshot:
             values = {m["key"]: m["value"] for m in section["meta"]}
             if values.get("securityname") == "BITCOIN" or section["type"] == "VALKYRIE_PERFORMANCE_DAILY":
                 meta.update(values)
-    return Snapshot("BRRR", meta["RateDate"], number(meta["shares"]), BRRR_WIDGETS,
+    # CoinShares stamps the basket with its effective trading day and the
+    # performance widget with the previous close. Do not merge stale widgets.
+    published = iso_date(meta["date"], "%Y/%m/%d", "%Y-%m-%d")
+    as_of = iso_date(meta["RateDate"], "%Y-%m-%d")
+    if previous_us_trading_day(published).date().isoformat() != as_of:
+        raise ValueError("BRRR: basket and NAV do not describe the same close")
+    return Snapshot("BRRR", as_of, number(meta["shares"]), BRRR_WIDGETS,
                     shares_outstanding=number(meta["sharesoutstanding"]), nav=number(meta["NAV"]),
                     net_assets=number(meta["netassets"]))
 
@@ -497,7 +598,8 @@ def ezbc_history() -> pd.DataFrame:
         "nav": [number(p["navstd"]) for p in prices],
         "net_assets": [number(p["totalnetassets"]) for p in prices],
     })
-    frame["shares_outstanding"] = frame["net_assets"] / frame["nav"]
+    # Franklin's 10-Q (CIK 1992870): 50k shares per creation unit, NAV in cents.
+    frame["shares_outstanding"] = _basket_shares(frame, 50_000, 0.005)
     return frame
 
 
@@ -505,12 +607,19 @@ def ezbc_history() -> pd.DataFrame:
 
 def btco_current() -> Snapshot:
     # Invesco's API answers this library's user agent but rejects browser user agents.
-    details = get(f"{BTCO_API}?expand=nav&idType=cusip&variationType=fundDetails&productType=ETF").json()
+    details_url = f"{BTCO_API}?expand=nav&idType=cusip&variationType=fundDetails&productType=ETF"
+    details = get(details_url).json()
+    # On holidays the publication date can advance beyond the actual NAV date.
+    as_of = iso_date(details.get("effectiveBusinessDate") or details["effectiveDate"], "%Y-%m-%d")
+    if not details.get("units"):
+        raise ValueError(f"BTCO: Invesco supplied no BTC quantity for {as_of}")
     prices = get(f"{BTCO_API}/prices?idType=cusip&variationType=priceListing&productType=ETF"
                  "&productSubType=ETF-Non-40%20Act").json()
-    if details["effectiveDate"] != prices["effectiveDate"]:
+    if any(payload.get("cusip", "46091J101") != "46091J101" for payload in (details, prices)):
+        raise ValueError("BTCO: unexpected CUSIP")
+    if as_of != prices["effectiveDate"] or details.get("shareclassTotalNetAssetsEffectiveDate", as_of) != as_of:
         raise ValueError("BTCO: holdings and prices are dated differently")
-    return Snapshot("BTCO", details["effectiveDate"], float(details["units"]), f"{BTCO_API} (fundDetails)",
+    return Snapshot("BTCO", as_of, float(details["units"]), details_url,
                     shares_outstanding=float(prices["sharesOutstanding"]), nav=float(prices["nav"]),
                     net_assets=float(details["shareclassTotalNetAssets"]))
 
@@ -545,10 +654,16 @@ def _btcw_page() -> dict:
 def btcw_current() -> Snapshot:
     data = _btcw_page()
     bitcoin = next(h for h in data["holdings"] if h["securityName"] == "BITCOIN")
-    return Snapshot("BTCW", bitcoin["dt"][:10], float(bitcoin["shares"]), BTCW_PAGE,
-                    shares_outstanding=number(data["sharesOutstanding"]) if data.get("sharesOutstanding") else None,
-                    nav=number(data["nav"]) if data.get("nav") else None,
-                    net_assets=float(bitcoin["marketValueBase"]))
+    as_of = iso_date(bitcoin["dt"][:10], "%Y-%m-%d")
+    # The HTML summaries are undated and may reflect a later close.
+    matches = [row for row in data["navHistory"] if row["dt"][:10] == as_of]
+    if len(matches) > 1:
+        raise ValueError("BTCW: multiple valuations for the holdings date")
+    row = matches[0] if matches else {}
+    shares = float(row["sharesOutstanding"]) if row.get("sharesOutstanding") else None
+    nav = float(row["nav"]) if row.get("nav") else None
+    return Snapshot("BTCW", as_of, float(bitcoin["shares"]), BTCW_PAGE,
+                    shares_outstanding=shares, nav=nav, net_assets=shares * nav if shares and nav else None)
 
 
 def btcw_history() -> pd.DataFrame:

@@ -246,19 +246,25 @@
           }
         }else{
           const base=Array.from({length:last-first+1},()=>0);
+          const missing=this.payload.observationStatus;
           for(const s of selected){
-            const layer=[];
+            let layer=[];
+            const drawLayer=()=>{
+              if(layer.length<2)return;
+              ctx.fillStyle=s.color;ctx.globalAlpha=.68;ctx.beginPath();ctx.moveTo(layer[0].x,layer[0].upper);
+              for(const point of layer.slice(1))ctx.lineTo(point.x,point.upper);
+              for(const point of [...layer].reverse())ctx.lineTo(point.x,point.lower);
+              ctx.closePath();ctx.fill();
+            };
             for(let i=first;i<=last;i++){
+              // A missing session must break the stack instead of drawing a drop to zero.
+              if(missing?.[i]==='incomplete'){drawLayer();layer=[];continue;}
               const v=s.values[i-s.start],j=i-first,lower=base[j],upper=lower+(Number.isFinite(v)?v:0);
               base[j]=upper;
               const x=this.chart.timeScale().logicalToCoordinate(i),a=this.series.priceToCoordinate(lower),b=this.series.priceToCoordinate(upper);
               if(a!==null&&b!==null)layer.push({x,lower:a,upper:b});
             }
-            if(layer.length<2)continue;
-            ctx.fillStyle=s.color;ctx.globalAlpha=.68;ctx.beginPath();ctx.moveTo(layer[0].x,layer[0].upper);
-            for(const point of layer.slice(1))ctx.lineTo(point.x,point.upper);
-            for(const point of [...layer].reverse())ctx.lineTo(point.x,point.lower);
-            ctx.closePath();ctx.fill();
+            drawLayer();
           }
         }
         ctx.restore();
@@ -590,10 +596,12 @@
     document.body.classList.toggle('panel-layout',Boolean(payload.panels));
 
     const staleBanner=$('stale-banner');
-    if(staleBanner&&payload.staleBanner){
-      staleBanner.textContent=payload.staleBanner;
-      staleBanner.hidden=false;
+    function updateBanner(){
+      if(!staleBanner)return;
+      staleBanner.textContent=[payload.staleBanner,payload.qualityBanner].filter(Boolean).join(' ');
+      staleBanner.hidden=!staleBanner.textContent;
     }
+    updateBanner();
 
     const hint=$('chart-hint');
     if(hint&&coarsePointer.matches){
@@ -684,6 +692,11 @@
       reading=time===null?payload.readingPoint:time;
       $('reading-date').textContent=xLabel(reading,payload);
       $('reading-mode').textContent=time===null?(payload.family==='seasonal'?'REPORT DAY':numeric?'CURRENT CYCLE DAY':payload.dataDate?'LATEST DATA':'REPORT DATE'):(numeric?'CURSOR DAY':'CURSOR DATE');
+      if(payload.observationStatus){
+        const i=payload.x.indexOf(reading),start=payload.periodStarts?.[i],status=payload.observationStatus[i];
+        if(start&&start!==reading)$('reading-date').textContent=`${start} – ${reading}`;
+        if(status&&status!=='complete')$('reading-mode').textContent=status.toUpperCase();
+      }
       for(const s of payload.series){
         const value=valueAt(s,reading,payload),unit=payload.axes[s.axis].unit,cell=$(domId('value-',s.id));
         if(cell){cell.textContent=readout(value,unit);cell.title=format(value,unit);}
@@ -706,7 +719,12 @@
       }
     }
     function rangeEnd(range){return payload.candles?.find(c=>c.time===dateString(range.to))?.observationDate||range.to;}
-    function onRange(range){$('view-range').textContent=`${xLabel(range.from,payload)} — ${xLabel(rangeEnd(range),payload)}`;}
+    function rangeStart(range){
+      if(!payload.periodStarts)return range.from;
+      const from=dateString(range.from);
+      return payload.periodStarts[payload.x.findIndex(d=>d>=from)]||range.from;
+    }
+    function onRange(range){$('view-range').textContent=`${xLabel(rangeStart(range),payload)} — ${xLabel(rangeEnd(range),payload)}`;}
     function periodLabel(candle){return !candle.complete?(state.interval==='weekly'?'Week to date':'Month to date'):state.interval==='daily'?'Daily candle':state.interval==='weekly'?'Weekly candle':'Monthly candle';}
     function calendarRange(range){
       if(numeric)return range;
@@ -739,6 +757,7 @@
     const flowPayload=interval=>interval===source.defaultFlowInterval?source:{...source,...source.flowViews[interval]};
     function applyFlowPayload(interval){
       state.flowInterval=interval;payload=flowPayload(interval);
+      updateBanner();
       $('observation-note').textContent=payload.note;
       document.querySelector('.plot-label').textContent=Object.entries(payload.axes).map(([id,a])=>`${id.toUpperCase()}: ${a.label}`).join(' · ');
       for(const s of payload.series){
@@ -891,6 +910,8 @@
     function exportCsv(){
       const activeSeries=orderedSeries(payload).filter(s=>state.visible.has(s.id));
       const header=[numeric?(payload.xAxisLabel||'day'):'date',...activeSeries.map(s=>s.name)];
+      if(payload.periodStarts)header.push('period_start');
+      if(payload.observationStatus)header.push('observation_status');
       const lines=[header.map(csvCell).join(',')];
       for(let i=0;i<payload.x.length;i++){
         const row=[payload.x[i]];
@@ -899,6 +920,8 @@
           const v=local>=0&&local<s.values.length?s.values[local]:null;
           row.push(Number.isFinite(v)?v:'');
         }
+        if(payload.periodStarts)row.push(payload.periodStarts[i]);
+        if(payload.observationStatus)row.push(payload.observationStatus[i]);
         lines.push(row.map(csvCell).join(','));
       }
       const blob=new Blob([lines.join('\n')+'\n'],{type:'text/csv;charset=utf-8'});
@@ -958,7 +981,7 @@
         function rule(y,color=THEME.border){ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(64,y);ctx.lineTo(2336,y);ctx.stroke();}
         ctx.fillStyle=THEME.accent;ctx.fillRect(64,51,10,20);text('SECRET SATOSHIS',94,70,22,THEME.text,'JetBrains Mono',600);text(payload.category.toUpperCase(),1790,70,16,THEME.dim);rule(103);
         text(payload.title,64,178,50,THEME.text,'Syne',700,2240);
-        text(`${xLabel(range.from,payload)} — ${xLabel(rangeEnd(range),payload)}${payload.candles?'  /  '+state.interval.toUpperCase()+' CANDLES':''}${payload.flowInterval?'  /  '+payload.flowInterval.toUpperCase()+' FLOWS':''}  /  ${Object.entries(state.modes).map(([k,v])=>`${payload.panels?.find(p=>p.axis===k)?.control_label||k}: ${v}`).join(' · ')}`,64,223,18,THEME.dim);
+        text(`${xLabel(rangeStart(range),payload)} — ${xLabel(rangeEnd(range),payload)}${payload.candles?'  /  '+state.interval.toUpperCase()+' CANDLES':''}${payload.flowInterval?'  /  '+payload.flowInterval.toUpperCase()+' FLOWS':''}  /  ${Object.entries(state.modes).map(([k,v])=>`${payload.panels?.find(p=>p.axis===k)?.control_label||k}: ${v}`).join(' · ')}`,64,223,18,THEME.dim);
         text(`Data through ${payload.dataDate||payload.reportDate}`,1870,223,18,THEME.dim);
         if(scenarios.length){
           const width=2272/scenarios.length;
@@ -980,7 +1003,9 @@
             text(label,82,top+25,16,THEME.dim,'JetBrains Mono',600);
           }
         }
-        text(numeric?`AT DAY ${payload.readingPoint}`:payload.dataDate?'AT LATEST DATA':'AT REPORT DATE',1800,plotTop,15,THEME.dim);
+        const latest=payload.observationStatus?.at(-1),start=payload.periodStarts?.at(-1);
+        const period=start&&start!==payload.readingPoint?`${start} – ${payload.readingPoint}`:'AT LATEST DATA';
+        text(numeric?`AT DAY ${payload.readingPoint}`:payload.dataDate?period+(latest?' · '+latest.toUpperCase():''):'AT REPORT DATE',1800,plotTop,15,THEME.dim);
         const selected=orderedSeries(payload).filter(s=>state.visible.has(s.id));
         function legendEntry(s,y,dense){
           ctx.fillStyle=s.color;ctx.fillRect(1800,y-7,18,3);
@@ -1004,6 +1029,7 @@
         }
         rule(1193);text(`${payload.source} · Bitcoin Report Library`,64,1230,17,THEME.dim);
         text(Object.values(payload.axes).map(a=>a.label).join(' · ')+(payload.candles?' · '+periodLabel(payload.candles.at(-1))+' through '+payload.candles.at(-1).observationDate:''),64,1260,15,THEME.dim,'JetBrains Mono',400,2150);
+        if(staleBanner?.textContent)text(staleBanner.textContent,64,1285,15,THEME.dim,'JetBrains Mono',400,2250);
         text('SecretSatoshis.com',64,1310,18);text('TradingView Lightweight Charts™ · © 2025 TradingView, Inc. · tradingview.com',1130,1310,14,THEME.dim);
         const dataUrl=canvas.toDataURL('image/png');
         if(download){const a=document.createElement('a');a.href=dataUrl;a.download=`${payload.id}_${payload.dataDate||payload.reportDate}.png`;a.click();$('status').textContent='PNG exported.';}

@@ -91,6 +91,8 @@ def us_market_holidays(year: int) -> frozenset[date]:
     }
     if year >= 2022:
         holidays.add(_observed_fixed(year, 6, 19))  # Juneteenth
+    if year == 2025:
+        holidays.add(date(2025, 1, 9))  # National Day of Mourning, NYSE notice January 2
     # NYSE does not close December 31 when January 1 falls on Saturday.
     return frozenset(holidays)
 

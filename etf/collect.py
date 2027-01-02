@@ -25,6 +25,7 @@ import pandas as pd
 from . import funds
 from .build import _trading_days_behind, build_tables
 from .sec import quarter_ends
+from .quality import verify_series
 
 CARRIED_FILES = ("etf_snapshots.csv", "etf_nav_history.csv", "etf_filing_counts.csv")
 TABLE_FILES = ("etf_daily.csv", "etf_totals_daily.csv", "etf_quarterly.csv")
@@ -70,6 +71,8 @@ def _build_health(
             "last_snapshot_date": str(last_snapshot) if last_snapshot is not None and pd.notna(last_snapshot) else None,
             "last_issuer_date": str(last_own.date()) if last_own is not None else None,
             "consecutive_stale_days": int(stale_days),
+            "holdings_source": str(rows.btc_source.iloc[-1]) if not rows.empty else None,
+            "flow_source": str(rows.flow_source.iloc[-1]) if not rows.empty and "flow_source" in rows else None,
             "errors": errors,
         }
         fund_health[fund] = entry
@@ -82,7 +85,9 @@ def _build_health(
                 stacklevel=2,
             )
     return {
-        "schema_version": 1,
+        "schema_version": 2,
+        "status": "degraded" if any(h["status"] != "ok" for h in fund_health.values()) else "ok",
+        "data_through": str(days[-1].date()) if len(days) else None,
         "report_date": str(through.date()),
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "top5_stale_threshold_days": TOP5_STALE_WARN_DAYS,
@@ -90,6 +95,26 @@ def _build_health(
         "funds": fund_health,
         "other_errors": {k: v for k, v in log["funds"].items() if k not in funds.CURRENT},
     }
+
+
+def _flow_checks(daily: pd.DataFrame, provisional: pd.DataFrame | None) -> dict:
+    """Count comparisons only when the exported flow was not taken from this feed."""
+    from .build import PROVISIONAL_TOLERANCE_USD
+    output = {"tolerance_usd": PROVISIONAL_TOLERANCE_USD, "funds": {}}
+    if provisional is None or provisional.empty:
+        return output
+    rows = daily[daily.flow_source.isin(["shares", "holdings", "estimated"])]
+    joined = rows.merge(provisional[["fund", "date", "flow_usd"]], how="inner",
+                        on=["fund", "date"], validate="one_to_one", suffixes=("", "_check"))
+    joined["difference"] = (joined.flow_usd - joined.flow_usd_check).abs()
+    recent = sorted(daily.date.unique())[-10:]
+    for fund, values in joined.groupby("fund"):
+        large = values[values.difference > PROVISIONAL_TOLERANCE_USD]
+        output["funds"][fund] = {
+            "comparisons": len(values), "above_tolerance": len(large),
+            "recent_dates_above_tolerance": [str(day.date()) for day in large.date if day in recent],
+        }
+    return output
 
 
 def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.DataFrame], dict]:
@@ -165,6 +190,8 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
                  .set_index("date")["index_price"] if len(priced) else pd.Series(dtype=float))
     try:
         sec = quarter_ends(funds.SEC_CIK, reference, cache)
+        if sec.empty or sec.duplicated(["fund", "quarter_end"]).any():
+            raise ValueError("SEC returned empty or duplicate filings")
         sec["quarter_end"] = pd.to_datetime(sec["quarter_end"])
     except Exception as error:
         # Keep the last release's quarter ends; new filings are picked up on the next good run.
@@ -179,8 +206,25 @@ def collect(report_date, previous: dict[str, pd.DataFrame]) -> tuple[dict[str, p
                            "nav_history": nav_frame.assign(date=pd.to_datetime(nav_frame["date"])),
                            "previous_daily": previous.get("etf_daily.csv"),
                            "provisional": provisional}, report_date)
+    daily = tables["etf_daily.csv"]
+    totals = tables["etf_totals_daily.csv"]
+    errors = verify_series(daily, totals, tables["etf_quarterly.csv"])
+    if errors:
+        raise ValueError(", ".join(errors))
     tables.update({"etf_snapshots.csv": snapshot_frame,
                    "etf_nav_history.csv": nav_frame.assign(date=pd.to_datetime(nav_frame["date"]).dt.strftime("%Y-%m-%d")),
                    "etf_filing_counts.csv": count_frame.sort_values("accession").reset_index(drop=True)})
-    log["health"] = _build_health(report_date, tables["etf_daily.csv"], snapshot_frame, log)
+    health = _build_health(report_date, daily, snapshot_frame, log)
+    latest = totals.iloc[-1]
+    health["coverage"] = {key: int(latest[key]) for key in ("expected_funds", "flow_funds", "incomplete_sessions")}
+    health["flow_checks"] = _flow_checks(daily, provisional)
+    health["coverage"]["flow_status"] = latest.flow_status
+    health["coverage"]["session_counts"] = {k: int(v) for k, v in totals.flow_status.value_counts().items()}
+    health["coverage"]["last_cost_quarter"] = str(tables["etf_quarterly.csv"].quarter_end.max().date())
+    health["coverage"]["latest_incomplete_dates"] = [
+        str(day.date()) for day in totals.loc[totals.flow_status == "incomplete", "date"].tail(5)]
+    recent_conflicts = any(check["recent_dates_above_tolerance"] for check in health["flow_checks"]["funds"].values())
+    if health["other_errors"] or latest.flow_status == "incomplete" or recent_conflicts:
+        health["status"] = "degraded"
+    log["health"] = health
     return tables, log

@@ -1,6 +1,7 @@
 """US spot bitcoin ETF holdings, flows and quarter-end cost, published with each release."""
 import io
 import json
+import os
 from pathlib import Path
 import warnings
 
@@ -19,8 +20,10 @@ def get_etf_release(report_date) -> tuple[dict[str, pd.DataFrame], dict | None]:
         previous = {name: pd.read_csv(io.BytesIO(content))
                     for name, content in previous_release_files(ETF_FILES).items()}
     except Exception as error:
-        warnings.warn(f"Could not read the last release's ETF files: {error}", RuntimeWarning, stacklevel=2)
-        previous = {}
+        # Current-only issuers need the authenticated prior release to preserve
+        # history. Never replace it with a fresh interpolation after a bad hash.
+        warnings.warn(f"Could not verify previous ETF files: {error}", RuntimeWarning, stacklevel=2)
+        return {}, _failure(report_date, "unavailable")
     try:
         files, log = collect(report_date, previous)
         return files, log.get("health")
@@ -28,10 +31,17 @@ def get_etf_release(report_date) -> tuple[dict[str, pd.DataFrame], dict | None]:
         if all(name in previous for name in ETF_FILES):
             warnings.warn(f"ETF collection failed ({error}); republishing the last release's ETF files",
                           RuntimeWarning, stacklevel=2)
-            return previous, None
+            old = previous["etf_totals_daily.csv"]
+            last = old["date"].max() if "date" in old and not old.empty else None
+            return previous, _failure(report_date, "reused", last)
         warnings.warn(f"ETF collection failed ({error}); this release has no ETF files",
                       RuntimeWarning, stacklevel=2)
-        return {}, None
+        return {}, _failure(report_date, "unavailable")
+
+
+def _failure(report_date, status, last=None):
+    return {"schema_version": 2, "status": status, "report_date": str(pd.Timestamp(report_date).date()),
+            "data_through": last, "funds": {}, "generated_at_utc": pd.Timestamp.now(tz="UTC").isoformat()}
 
 
 def write_etf_health(health: dict | None, output_dir: str | Path = "csv") -> Path | None:
@@ -40,6 +50,22 @@ def write_etf_health(health: dict | None, output_dir: str | Path = "csv") -> Pat
         return None
     target = Path(output_dir) / ETF_HEALTH_FILE
     target.write_text(json.dumps(health, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as stream:
+            coverage = health.get("coverage", {})
+            print("### US spot Bitcoin ETF coverage", file=stream)
+            print(f"Collection **{health.get('status')}**, through {health.get('data_through')}. "
+                  f"Flow status **{coverage.get('flow_status', 'unavailable')}**.", file=stream)
+            print("\n| Fund | Last issuer data | Sessions behind | Holdings | Flow | Status |",
+                  "\n|---|---|---|---|---|---|", file=stream)
+            for symbol, item in sorted(health.get("funds", {}).items()):
+                print(f"| {symbol} | {item['last_issuer_date']} | {item['consecutive_stale_days']} "
+                      f"| {item['holdings_source']} | {item['flow_source']} | {item['status']} |", file=stream)
+            for symbol, check in health.get("flow_checks", {}).get("funds", {}).items():
+                for day in check["recent_dates_above_tolerance"]:
+                    print(f"- {symbol} on {day} needs review against the secondary flow feed.", file=stream)
+            print(file=stream)
     return target
 
 

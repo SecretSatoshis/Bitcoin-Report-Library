@@ -11,11 +11,12 @@ etf_daily.csv, one row per fund and trading day, all on trade-date basis:
   other_change_btc  any other change in holdings: sponsor fees paid in bitcoin and, in rows
                     fitted to SEC quarter ends, the fitting correction
   market_share_pct  share of all US spot ETF bitcoin that day
+  flow_source       shares, holdings, estimated, provisional or unavailable
 
 etf_totals_daily.csv, one row per trading day across all funds: total_btc, total_flow_btc,
 total_flow_usd, cumulative_flow_btc, cumulative_flow_usd, total_net_assets_usd,
-flow_weighted_entry_price (cumulative dollars in / cumulative coins in, the standard ETF
-entry-price line), funds.
+flow_weighted_entry_price (running average of daily net creations, reduced pro rata on
+redemptions), funds and session coverage. Missing sessions remain blank.
 
 etf_quarterly.csv, one row per fund and SEC quarter end, plus an "ALL" row: btc, fair value,
 reported cost, cost per coin, unrealized gain, and our daily figure for the same trade date.
@@ -45,13 +46,11 @@ import numpy as np
 import pandas as pd
 
 from . import funds
-from .common import is_us_trading_day, next_us_trading_day
+from .common import is_us_trading_day, next_us_trading_day, previous_us_trading_day
+from .quality import FIRST_TRADE, LAUNCH, session_totals
 
 START = pd.Timestamp("2024-01-10")  # the funds' seed NAV day; trading began 2024-01-11
 PER_SHARE_WINDOW = 9
-# Trading days are the dates at least this many fund histories publish; a few issuers also
-# publish on market holidays.
-TRADING_DAY_QUORUM = 4
 # Grayscale's published NAV is unreliable day to day (some days look misdated, off by up to 8%
 # against the 4pm index), so its bitcoin per share is the published current value stepped back
 # by the sponsor fee, accrued daily (annual rates from each trust's 10-Q).
@@ -73,7 +72,7 @@ PROVISIONAL_TOLERANCE_USD = 2_000_000
 STALE_AFTER_DAYS = 2
 
 
-# Minimum fraction of total AUM with non-carried-forward data to publish aggregate daily flows.
+# Additional release guard for extended collection outages, also used by legacy validators.
 MIN_AUM_COVERAGE_FOR_FLOWS = 0.80
 
 
@@ -88,12 +87,15 @@ def _running_average_cost_basis(flow_btc: pd.Series, flow_usd: pd.Series) -> pd.
     cost_basis_usd = 0.0
     out = []
     for fb, fu in zip(flow_btc, flow_usd):
-        if pd.notna(fb) and pd.notna(fu):
+        if not (np.isfinite(fb) and np.isfinite(fu)) or (fb > 0 and fu <= 0):
+            out.append(np.nan)
+            continue
+        if fb != 0:
             fb_f = float(fb)
             fu_f = float(fu)
             if fb_f > 0:
                 position_btc += fb_f
-                cost_basis_usd += max(fu_f, 0.0)
+                cost_basis_usd += fu_f
             elif fb_f < 0 and position_btc > 0:
                 redeemed = min(-fb_f, position_btc)
                 avg_cost = cost_basis_usd / position_btc
@@ -108,14 +110,15 @@ def _running_average_cost_basis(flow_btc: pd.Series, flow_usd: pd.Series) -> pd.
 
 def _trading_days_behind(sources: pd.Series, days: pd.DatetimeIndex) -> tuple[int, pd.Timestamp | None]:
     """Trading days in `days` after the fund's last day of its own data, and that day."""
-    own = sources.index[~sources.isin(UNPUBLISHED + (FILLED,))]
+    own = sources.index[sources.isin(["exact", "issuer history", RECONCILED, UNKNOWN_FLOW]) | sources.eq("rebuilt")]
     last = own.max() if len(own) else None
     return (len(days[days > last]) if last is not None else len(days)), last
 
 
 def _interpolate(dates: pd.DatetimeIndex, anchor_dates, anchor_values) -> np.ndarray:
     """Straight-line interpolation in time, constant beyond the first and last anchor."""
-    return np.interp(dates.asi8, pd.DatetimeIndex(anchor_dates).asi8, np.asarray(anchor_values, dtype=float))
+    return np.interp(dates.as_unit("ns").asi8, pd.DatetimeIndex(anchor_dates).as_unit("ns").asi8,
+                     np.asarray(anchor_values, dtype=float))
 
 
 def _trade_date_snapshots(snapshots: pd.DataFrame, calendar: pd.DatetimeIndex) -> pd.DataFrame:
@@ -123,11 +126,11 @@ def _trade_date_snapshots(snapshots: pd.DataFrame, calendar: pd.DatetimeIndex) -
     (T+1) shift back one trading day; trade-date holdings (IBIT, EZBC) keep their as_of date."""
     frame = snapshots.copy()
     frame["date"] = pd.to_datetime(frame["as_of"])
+    frame = frame.loc[frame.date.isin(calendar)].copy()
     shift = frame["fund"].isin(funds.SETTLEMENT_DATED_HOLDINGS)
     if shift.any():
-        position = calendar.searchsorted(frame.loc[shift, "date"]) - 1
-        frame.loc[shift, "date"] = calendar[np.clip(position, 0, len(calendar) - 1)]
-    return frame
+        frame.loc[shift, "date"] = frame.loc[shift, "date"].map(previous_us_trading_day)
+    return frame.loc[frame.date.isin(calendar)]
 
 
 def _split_factors(shares: pd.Series, nav: pd.Series) -> pd.Series:
@@ -158,7 +161,12 @@ def _fee_schedule_per_share(fund, h, snapshots):
 
 def _issuer_fund(fund, history, snapshots, sec, calendar):
     # Trading days only, so "the next day" below is the next trading day, not a weekend row.
-    h = history[(history.fund == fund) & history.date.isin(calendar)].sort_values("date").set_index("date")
+    # Shift by the next *expected* session, never the next available observation.
+    # A T+1 publication may contain the last trade even when the report ends at T.
+    timeline = calendar
+    if fund in funds.SETTLEMENT_DATED:
+        timeline = calendar.append(pd.DatetimeIndex([next_us_trading_day(calendar[-1])]))
+    h = history[history.fund == fund].set_index("date").reindex(timeline)
     shares, nav = h["shares_outstanding"], h["nav"]
     split = _split_factors(shares, nav)
     if fund in funds.SETTLEMENT_DATED:
@@ -187,13 +195,19 @@ def _issuer_fund(fund, history, snapshots, sec, calendar):
     nav_observed = nav_aligned.notna()
 
     anchors = snapshots[snapshots.fund == fund].set_index("date")["btc_held"]
-    reported = sec[(sec.fund == fund) & sec.reported_btc.notna()].set_index("trade_date")["reported_btc"]
-    # Audited SEC 10-Q/10-K reported holdings take precedence over scraped snapshots on quarter ends.
+    reported = sec[(sec.fund == fund) & sec.reported_btc.gt(0)].set_index("trade_date")["reported_btc"]
+    # Reported SEC holdings take precedence over scraped snapshots on quarter ends.
     anchors = pd.concat([anchors, reported]).groupby(level=0).last().reindex(calendar).dropna()
     anchors = anchors[base.reindex(anchors.index) > 0]
-    ratio = _interpolate(calendar, anchors.index, anchors / base[anchors.index]) if len(anchors) else 1.0
+    # A missing observation cannot calibrate the preceding and following months.
+    # Respect its exact balance on that date without fitting to stale shares.
+    fitted = anchors[shares_observed.reindex(anchors.index)]
+    ratio = _interpolate(calendar, fitted.index, fitted / base[fitted.index]) if len(fitted) else 1.0
     btc = base * ratio
+    if len(anchors):
+        btc.loc[anchors.index] = anchors.astype(float)
     source = pd.Series("issuer history", index=calendar).where(~calendar.isin(anchors.index), "exact")
+    source.loc[~shares_observed & ~calendar.isin(anchors.index)] = "carried forward"
     split = split.reindex(calendar).fillna(1.0)
     return pd.DataFrame({
         "btc_held": btc,
@@ -244,19 +258,21 @@ def _recover_estimated_coins(sec: pd.DataFrame, issuer: dict) -> pd.DataFrame:
     sec.loc[estimated, "price_usd"] = sec.loc[estimated, "quarter_end"].map(price)
     sec.loc[estimated, "price_source"] = "fair value / issuer-history coins"
     sec.loc[estimated, "btc"] = sec.loc[estimated, "fair_value_usd"] / sec.loc[estimated, "price_usd"]
+    # Issuers can mark a weekend quarter at different prices. A common
+    # proxy is only appropriate for a missing quantity.
+    measured = sec.reported_btc.gt(0) & sec.fair_value_usd.gt(0)
+    sec.loc[measured, "price_usd"] = sec.loc[measured, "fair_value_usd"] / sec.loc[measured, "reported_btc"]
+    sec.loc[measured, "price_source"] = "fund fair value / reported coins"
     sec["cost_per_btc"] = sec["cost_usd"] / sec["btc"]
     return sec
 
 
 def _calendar(histories: pd.DataFrame, snapshots: pd.DataFrame, through: pd.Timestamp) -> pd.DatetimeIndex:
-    """Trading days: dates enough fund histories publish, then collected weekdays after them."""
-    counts = histories.groupby("date")["fund"].nunique()
-    days = counts.index[counts >= TRADING_DAY_QUORUM]
-    later = pd.to_datetime(snapshots["as_of"])
-    later = later[(later > days.max()) & (later.dt.dayofweek < 5)] if len(days) else later
-    calendar = pd.DatetimeIndex(sorted(set(days) | set(later)))
-    calendar = calendar[(calendar >= START) & (calendar <= through)]
-    # A fund may publish holdings on a holiday. That is not a trading session.
+    """A missing file cannot create or cancel an exchange session."""
+    dates = pd.concat([pd.to_datetime(histories["date"]), pd.to_datetime(snapshots["as_of"])])
+    if dates.empty:
+        return pd.DatetimeIndex([])
+    calendar = pd.date_range(max(START, dates.min()), through, freq="B")
     return calendar[calendar.map(is_us_trading_day)] if len(calendar) else calendar
 
 
@@ -300,9 +316,6 @@ def _fill_provisional(frame: pd.DataFrame, flows: pd.Series | None, days: pd.Dat
     frame.loc[tail, "flow_usd"] = flow_usd.where(have, 0.0)
     frame.loc[tail, "other_change_btc"] = 0.0
     frame.loc[tail, "btc_source"] = np.where(have, label, "carried forward")
-    per_share = frame["btc_per_share"].ffill().loc[tail]
-    frame.loc[tail, "shares_outstanding"] = (frame.loc[tail, "btc_held"] / per_share).where(
-        per_share > 0, frame.loc[tail, "shares_outstanding"])
     frame.loc[tail, "net_assets_usd"] = frame.loc[tail, "btc_held"] * price
     return frame
 
@@ -394,6 +407,123 @@ def _reconcile_snapshots(frame, exact, flows, last):
     return rows.reset_index()
 
 
+def _calibrate_rebuilt(rows, reported):
+    """Refit only historical model balances to newly recovered SEC quantities.
+
+    Preserve the flow observations. Fade the correction between filing dates
+    and back to zero at the first collected position. A model adjustment is
+    never a subscription or redemption. Repeating the fit is a no-op.
+    """
+    rebuilt = rows.btc_source.eq("rebuilt") & rows.btc_held.gt(0)
+    # Before snapshot collection, an old filing-derived anchor can itself
+    # have been superseded (e.g. BITB June 2024). It is not an issuer snapshot.
+    surrounded = rebuilt.shift(fill_value=False) & rebuilt.shift(-1, fill_value=False)
+    legacy_anchor = rows.btc_source.eq("exact") & surrounded & rows.index.isin(reported.index)
+    rebuilt |= legacy_anchor
+    anchors = rows.index[rebuilt].intersection(reported.index).sort_values()
+    if anchors.empty:
+        return
+    gap = reported.loc[anchors] - rows.loc[anchors, "btc_held"]
+    gap = gap.where(gap.abs() > 0.0001, 0.0)
+    if gap.eq(0).all():
+        return
+    # A large discontinuity requires inspection of the filing, not a refit.
+    if (gap.abs() / rows.loc[anchors, "btc_held"] > 0.05).any():
+        raise ValueError("reported BTC is more than 5% from historical ETF reconstruction")
+    offsets = pd.Series(np.nan, index=rows.index)
+    offsets.loc[~rebuilt] = 0.0
+    offsets.iloc[0] = 0.0
+    offsets.loc[anchors] = gap
+    offsets = offsets.interpolate(method="time").fillna(0)
+    old = rows.loc[rebuilt, "btc_held"]
+    new = old + offsets.loc[rebuilt]
+    if new.lt(0).any():
+        raise ValueError("negative balance from ETF filing correction")
+    rows.loc[rebuilt, "btc_held"] = new
+    rows.loc[legacy_anchor & offsets.ne(0), "btc_source"] = "rebuilt"
+    for column in ("net_assets_usd", "shares_outstanding"):
+        if column in rows:
+            rows.loc[rebuilt, column] *= new / old
+
+
+def _resolve_flows(frame, flows, issuer_history):
+    """Give each flow independent provenance, including the first day after a gap.
+
+    A change across a gap cannot be assigned to either endpoint. Use the
+    secondary trade-date series on both sides or leave the flow unavailable.
+    Never spread a quarter-end holding evenly over the intervening sessions.
+    """
+    rows = frame.sort_values("date").reset_index(drop=True)
+    if rows.empty:
+        return rows
+    fund = rows.fund.iloc[0]
+    source = rows.btc_source.copy()
+    has_shares = rows.shares_outstanding.gt(0)
+    observed = has_shares & source.isin(["issuer history", "exact", RECONCILED, UNKNOWN_FLOW])
+    paired = observed & observed.shift(fill_value=False)
+    if fund in ("HODL", "EZBC"):
+        # Shares were inferred from rounded NAV and fund assets.
+        paired[:] = False
+    method = pd.Series("estimated", index=rows.index)
+    method.loc[source.eq("exact")] = "holdings"
+    method.loc[paired & rows.nav.gt(0)] = "shares"
+    method.loc[source.isin([FILLED, RECONCILED, "provisional"])] = "provisional"
+    if "flow_source" in rows:
+        # Current-only funds retain rows of previous releases.
+        method = rows.flow_source.fillna(method)
+
+    gap = source.isin(["interpolated", "carried forward"])
+    after_gap = gap.shift(fill_value=False) & ~source.isin([FILLED, RECONCILED, "provisional"])
+    need_feed = gap | after_gap | source.eq(UNKNOWN_FLOW) | rows.flow_usd.isna() | rows.flow_btc.isna()
+    if issuer_history:
+        # An exact holding after a missing share count is still usable if the
+        # preceding holding was independently observed on that trading day.
+        need_feed |= source.eq("issuer history") & ~has_shares
+        # A filing can supply holdings on a day with no issuer history.
+        # Use a dated flow across such holes when available. The final
+        # T+1 session can still use two independently observed balances.
+        no_history = source.eq("exact") & ~has_shares & rows.nav.isna()
+        if flows is not None:
+            need_feed |= (no_history | no_history.shift(fill_value=False)) & rows.date.isin(flows.index)
+    secondary = rows.date.map(flows) if flows is not None else pd.Series(np.nan, index=rows.index)
+    # Skip launch seed rows. The Mini Trust distribution is not a creation.
+    first = FIRST_TRADE.get(fund, LAUNCH)
+    for i in rows.index[need_feed & rows.date.ge(first)]:
+        price = rows.at[i, "price_usd"]
+        usd = secondary.at[i]
+        known = pd.notna(usd) and np.isfinite(usd) and pd.notna(price) and price > 0
+        coins = usd / price if known else np.nan
+        if gap.at[i] and i > 0:
+            balance = rows.at[i - 1, "btc_held"] + (coins if known else 0.0)
+            if balance < 0:
+                known, coins, balance = False, np.nan, rows.at[i - 1, "btc_held"]
+            rows.at[i, "btc_source"] = FILLED if known else "carried forward"
+            rows.at[i, "btc_held"] = balance
+            rows.at[i, "net_assets_usd"] = balance * price
+            rows.loc[i, ["shares_outstanding", "btc_per_share"]] = np.nan
+        elif source.at[i] == "exact":
+            rows.at[i, "btc_source"] = RECONCILED if known else UNKNOWN_FLOW
+        rows.at[i, "flow_usd"] = usd if known else np.nan
+        rows.at[i, "flow_btc"] = coins
+        method.at[i] = "provisional" if known else "unavailable"
+    # A prior fitted holding or a missing price cannot masquerade as a zero.
+    missing = (rows.btc_source.isin(["carried forward", UNKNOWN_FLOW])
+               | rows[["flow_usd", "flow_btc"]].isna().any(axis=1))
+    rows.loc[missing, ["flow_btc", "flow_usd"]] = np.nan
+    method.loc[missing] = "unavailable"
+    rows["flow_source"] = method
+    # A rolling BTC estimate does not establish a new published share count.
+    synthetic = rows.btc_source.isin([FILLED, "provisional", "carried forward"])
+    rows.loc[synthetic, ["shares_outstanding", "btc_per_share"]] = np.nan
+    # Record the change in the balance separately from flows. Keep any
+    # historical first-day residual, where yesterday's balance isn't included.
+    delta = rows.btc_held.diff() - rows.flow_btc
+    rows.loc[1:, "other_change_btc"] = delta.iloc[1:]
+    if rows.date.iloc[0] == first and source.iloc[0] == "rebuilt":
+        rows.at[0, "other_change_btc"] = np.nan
+    return rows
+
+
 def _report_against_provisional(daily: pd.DataFrame, flows: pd.Series | None, through: pd.Timestamp) -> None:
     """Warn about funds without recent issuer data, and issuer flows the provisional data contradicts."""
     days = pd.DatetimeIndex(sorted(daily["date"].unique()))
@@ -434,20 +564,25 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
 
     calendar = _calendar(histories, snapshots, through)
     if previous is not None:
-        published = pd.DatetimeIndex(previous["date"].unique())
-        calendar = calendar.union(published[published <= through])
+        previous = previous.loc[(previous.date <= through) & previous.date.map(is_us_trading_day)].copy()
+        if not previous.empty:
+            calendar = calendar.union(pd.DatetimeIndex(previous.date.unique()))
     # A settlement-dated fund's file for the day after the cutoff holds the cutoff's trades.
     snapshots = _trade_date_snapshots(snapshots, calendar.union(pd.DatetimeIndex([next_us_trading_day(through)])))
     snapshots = snapshots[snapshots["date"] <= through]
     sec = sec[sec["quarter_end"] <= through]
     # A quarter end that falls on a weekend or holiday belongs to the last trading day before it.
-    sec["trade_date"] = calendar[np.clip(calendar.searchsorted(sec["quarter_end"], side="right") - 1, 0, None)]
+    sec["trade_date"] = sec["quarter_end"].map(
+        lambda date: date if is_us_trading_day(date) else previous_us_trading_day(date))
     nav_only = {fund: group.set_index("date")["nav"].sort_index() for fund, group in nav_history.groupby("fund")}
 
     prices = _reference_prices(histories)
     # Funds whose own index is not published are priced at VanEck's index, else 21Shares'.
-    fallback = prices.get(funds.MARKETVECTOR, prices.get("ARKB")).reindex(calendar).ffill()
-    fallback_basis = f"{'VanEck' if funds.MARKETVECTOR in prices else '21Shares'} 4pm index (fallback)"
+    vaneck = prices.get(funds.MARKETVECTOR, pd.Series(dtype=float)).reindex(calendar)
+    secondary = prices.get("ARKB", pd.Series(dtype=float)).reindex(calendar)
+    fallback = vaneck.fillna(secondary)
+    fallback_basis = np.where(vaneck.notna(), "VanEck 4pm index (fallback)",
+                              np.where(secondary.notna(), "21Shares 4pm index (fallback)", "unavailable"))
     index_prices = {index: series.reindex(calendar) for index, series in prices.items()}
     history = histories.copy()
     own = pd.Series([index_prices.get(funds.FUND_INDEX[f], pd.Series(dtype=float)).get(d, np.nan)
@@ -484,7 +619,7 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
         # After the fund's latest data (not yet published, or its reader failing) the last value
         # is carried forward. A settlement-dated fund's last history day has no next day's share
         # count yet, so its latest trade-date data is the day before.
-        last_history = history.loc[history.fund == fund, "date"].max()
+        last_history = history.loc[(history.fund == fund) & history.date.map(is_us_trading_day), "date"].max()
         if fund in issuer and fund in funds.SETTLEMENT_DATED and pd.notna(last_history):
             earlier = calendar[calendar < last_history]
             last_history = earlier[-1] if len(earlier) else pd.NaT
@@ -494,8 +629,9 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
         if fund in kept:
             latest.append(kept[fund].index.max())
         latest = max((d for d in latest if pd.notna(d)), default=None)
-        if latest is not None:
-            frame.loc[frame.index > latest, "btc_source"] = "carried forward"
+        if latest is None:
+            continue
+        frame.loc[frame.index > latest, "btc_source"] = "carried forward"
         key = "ARKB" if fund == "ARKB" else funds.FUND_INDEX[fund]
         own = index_prices.get(key, pd.Series(np.nan, index=calendar))
         basis = (np.where(calendar >= funds.FTSE_START, funds.FTSE_BITCOIN, funds.BRRNY)
@@ -545,13 +681,23 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
         frame.insert(0, "fund", fund)
         frame = frame.rename_axis("date").reset_index()
         if fund in kept:
+            reported = sec[(sec.fund == fund) & sec.reported_btc.gt(0)].set_index("trade_date").reported_btc
+            _calibrate_rebuilt(kept[fund], reported)
+            # Newly filed balances can also end a long run of secondary
+            # flows. Preserve a directly observed, finer-precision snapshot.
+            filed = reported[~reported.index.isin(exact.index)]
+            if not filed.empty:
+                updates = pd.DataFrame({"btc_held": filed, "shares_outstanding": np.nan})
+                exact = pd.concat([exact, updates]).sort_index()
             old = kept[fund].reset_index()
             frame = pd.concat([old, frame[frame["date"] > old["date"].max()]], ignore_index=True)
         has_flows = flows is not None and fund in flows.index.get_level_values("fund")
         fund_flows = flows.xs(fund, level="fund") if has_flows else None
         if fund in kept:
             frame = _reconcile_snapshots(frame, exact, fund_flows, last)
-        frames.append(_fill_provisional(frame, fund_flows, calendar[calendar <= through]))
+        frame = _fill_provisional(frame, fund_flows, calendar[calendar <= through])
+        frame = _resolve_flows(frame, fund_flows, fund in issuer)
+        frames.append(frame[frame.date >= FIRST_TRADE.get(fund, LAUNCH)])
 
     daily = pd.concat(frames, ignore_index=True)
     daily = daily[daily["date"] > START].copy()  # flows start with trading on 2024-01-11
@@ -559,32 +705,24 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
     daily["market_share_pct"] = daily["btc_held"] / total * 100
     daily = daily[["fund", "date", "btc_held", "btc_source", "shares_outstanding", "btc_per_share", "nav",
                    "net_assets_usd", "price_usd", "price_basis", "flow_btc", "flow_usd", "other_change_btc",
-                   "market_share_pct"]].sort_values(["date", "fund"]).reset_index(drop=True)
+                   "market_share_pct", "flow_source"]].sort_values(["date", "fund"]).reset_index(drop=True)
     _report_against_provisional(daily, flows, through)
 
-    totals = daily.groupby("date").agg(
-        total_btc=("btc_held", "sum"), total_flow_btc=("flow_btc", "sum"), total_flow_usd=("flow_usd", "sum"),
-        total_net_assets_usd=("net_assets_usd", "sum"), funds=("fund", "nunique"))
-    published_btc = daily["btc_held"].where(~daily["btc_source"].isin(["carried forward", UNKNOWN_FLOW]), 0.0).groupby(daily["date"]).sum()
-    coverage = published_btc.reindex(totals.index) / totals["total_btc"].where(totals["total_btc"] > 0)
-    low_coverage = coverage.lt(MIN_AUM_COVERAGE_FOR_FLOWS)
-    if low_coverage.any():
-        low_dates = [str(d.date()) for d in totals.index[low_coverage][-5:]]
-        warnings.warn(
-            f"ETF aggregate AUM coverage below {MIN_AUM_COVERAGE_FOR_FLOWS:.0%} on {low_dates}; "
-            "omitting daily aggregate flows for incomplete days",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-        totals.loc[low_coverage, ["total_flow_btc", "total_flow_usd"]] = np.nan
-    totals["cumulative_flow_btc"] = totals["total_flow_btc"].fillna(0.0).cumsum()
-    totals["cumulative_flow_usd"] = totals["total_flow_usd"].fillna(0.0).cumsum()
+    totals = session_totals(daily)
+    incomplete = totals.flow_status.eq("incomplete")
+    if incomplete.any():
+        omissions = [str(d.date()) for d in totals.index[incomplete][-5:]]
+        warnings.warn(f"ETF incomplete fund coverage on {incomplete.sum()} sessions, "
+                      f"latest {omissions}. Omitting incomplete totals.", RuntimeWarning, stacklevel=2)
     totals["flow_weighted_entry_price"] = _running_average_cost_basis(
         totals["total_flow_btc"], totals["total_flow_usd"]
     )
     totals = totals.reset_index()
+    totals = totals[["date", "total_btc", "total_flow_btc", "total_flow_usd", "total_net_assets_usd",
+                     "funds", "cumulative_flow_btc", "cumulative_flow_usd", "flow_weighted_entry_price",
+                     "expected_funds", "flow_funds", "flow_status", "incomplete_sessions"]]
 
-    quarterly = sec[sec["btc"] > 0].copy()
+    quarterly = sec[(sec["btc"] > 0) & sec.quarter_end.dt.is_quarter_end].copy()
     quarterly["unrealized_gain_usd"] = quarterly["fair_value_usd"] - quarterly["cost_usd"]
     ours = daily.set_index(["fund", "date"])["btc_held"]
     quarterly["btc_daily_table"] = [ours.get((f, d), np.nan) for f, d in zip(quarterly.fund, quarterly.trade_date)]

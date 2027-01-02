@@ -374,7 +374,7 @@ class ProvisionalFlowTests(unittest.TestCase):
         self.assertEqual(daily.at[("GBTC", self.DAYS[-1]), "btc_source"], "carried forward")
         self.assertEqual(daily.at[("ARKB", self.DAYS[-1]), "btc_source"], "issuer history")
 
-    def test_unpublished_days_are_rebuilt_from_later_snapshots_then_provisional(self):
+    def test_gap_is_not_interpolated_into_unobserved_daily_flows(self):
         previous = pd.DataFrame({"fund": "FBTC", "date": self.DAYS[:3].strftime("%Y-%m-%d"),
                                  "btc_held": [10.0, 10.0, 10.0],
                                  "btc_source": ["rebuilt", "carried forward", "carried forward"],
@@ -383,8 +383,9 @@ class ProvisionalFlowTests(unittest.TestCase):
                                   "shares_outstanding": [1000.0], "btc_per_share": [0.012]})
         provisional = pd.DataFrame({"fund": ["FBTC"], "date": [self.DAYS[-1]], "flow_usd": [100_000.0]})
         fbtc = self.tables(provisional, previous, snapshots).query("fund == 'FBTC'").set_index("date")
-        self.assertEqual(fbtc["btc_held"].tolist(), [10.0, 11.0, 12.0, 13.0])
-        self.assertEqual(fbtc["btc_source"].tolist(), ["rebuilt", "interpolated", "exact", "provisional"])
+        self.assertEqual(fbtc["btc_held"].tolist(), [10.0, 10.0, 12.0, 13.0])
+        self.assertEqual(fbtc["btc_source"].tolist(), ["rebuilt", "carried forward", build.UNKNOWN_FLOW, "provisional"])
+        self.assertTrue(fbtc["flow_usd"].iloc[1:3].isna().all())
 
     def test_a_failing_readers_days_are_filled_as_daily_flows_and_kept(self):
         """Past STALE_AFTER_DAYS without its own data, a fund's filled days are its data, not provisional."""
@@ -441,7 +442,7 @@ class ProvisionalFlowTests(unittest.TestCase):
         rows = self.tables(None, previous, snap).query("fund == 'FBTC'")
         self.assertEqual(rows.btc_held.tolist(), [10., 12.8, 12.8, 12.8])
         self.assertEqual(rows.iloc[-1].btc_source, "carried forward")
-        self.assertEqual(rows.iloc[-1].flow_usd, 0.)
+        self.assertTrue(pd.isna(rows.iloc[-1].flow_usd))
 
     def test_new_snapshot_after_stale_day_needs_an_independent_flow(self):
         previous = pd.DataFrame({"fund": "FBTC", "date": self.DAYS[:3], "btc_held": [10., 11., 12.],
