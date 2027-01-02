@@ -354,6 +354,14 @@ class ProvisionalFlowTests(unittest.TestCase):
                                    "previous_daily": previous, "provisional": provisional},
                                   self.DAYS[-1])["etf_daily.csv"]
 
+    def test_21shares_index_change_does_not_relabel_ftse_as_brrny(self):
+        self.DAYS = pd.bdate_range("2026-08-25", "2026-08-28")
+        daily = self.tables(None).set_index(["fund", "date"])
+        for fund in ["ARKB", "IBIT"]:
+            self.assertEqual(daily.at[(fund, self.DAYS[1]), "price_basis"], funds.BRRNY)
+        self.assertEqual(daily.at[("ARKB", self.DAYS[2]), "price_basis"], funds.FTSE_BITCOIN)
+        self.assertEqual(daily.at[("IBIT", self.DAYS[2]), "price_basis"], "VanEck 4pm index (fallback)")
+
     def test_settlement_dated_last_day_takes_the_provisional_flow(self):
         """IBIT's last share count is the previous trade day's, so its last day's flow is provisional."""
         provisional = pd.DataFrame({"fund": ["IBIT"], "date": [self.DAYS[-1]], "flow_usd": [1_000.0]})

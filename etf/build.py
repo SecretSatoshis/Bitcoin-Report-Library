@@ -261,12 +261,15 @@ def _calendar(histories: pd.DataFrame, snapshots: pd.DataFrame, through: pd.Time
 
 
 def _reference_prices(histories: pd.DataFrame) -> dict[str, pd.Series]:
-    """The published 4pm index levels: MarketVector (HODL's file) and CME CF BRRNY (ARKB's)."""
+    """Keep 21Shares' continuous series, but share its BRRNY observations only until the switch."""
     prices = {}
-    for fund, index in (("HODL", funds.MARKETVECTOR), ("ARKB", funds.BRRNY)):
+    for fund, index in (("HODL", funds.MARKETVECTOR), ("ARKB", "ARKB")):
         rows = histories[(histories.fund == fund) & histories["index_price"].notna()]
         if len(rows):
             prices[index] = rows.set_index("date")["index_price"].sort_index()
+    if "ARKB" in prices:
+        ark = prices["ARKB"]
+        prices[funds.BRRNY] = ark[ark.index < funds.FTSE_START]
     if not prices:
         raise RuntimeError("neither published 4pm index history is available")
     return prices
@@ -443,7 +446,7 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
 
     prices = _reference_prices(histories)
     # Funds whose own index is not published are priced at VanEck's index, else 21Shares'.
-    fallback = prices.get(funds.MARKETVECTOR, prices.get(funds.BRRNY)).reindex(calendar).ffill()
+    fallback = prices.get(funds.MARKETVECTOR, prices.get("ARKB")).reindex(calendar).ffill()
     fallback_basis = f"{'VanEck' if funds.MARKETVECTOR in prices else '21Shares'} 4pm index (fallback)"
     index_prices = {index: series.reindex(calendar) for index, series in prices.items()}
     history = histories.copy()
@@ -493,9 +496,12 @@ def build_tables(inputs: dict[str, pd.DataFrame], through: pd.Timestamp) -> dict
         latest = max((d for d in latest if pd.notna(d)), default=None)
         if latest is not None:
             frame.loc[frame.index > latest, "btc_source"] = "carried forward"
-        own = index_prices.get(funds.FUND_INDEX[fund], pd.Series(np.nan, index=calendar))
+        key = "ARKB" if fund == "ARKB" else funds.FUND_INDEX[fund]
+        own = index_prices.get(key, pd.Series(np.nan, index=calendar))
+        basis = (np.where(calendar >= funds.FTSE_START, funds.FTSE_BITCOIN, funds.BRRNY)
+                 if fund == "ARKB" else funds.FUND_INDEX[fund])
         frame["price_usd"] = own.fillna(fallback)
-        frame["price_basis"] = np.where(own.notna(), funds.FUND_INDEX[fund], fallback_basis)
+        frame["price_basis"] = np.where(own.notna(), basis, fallback_basis)
         frame = frame[frame["btc_held"].notna()].copy()
         exact = snapshots[snapshots.fund == fund].set_index("date")
         if "shares_outstanding" not in frame:

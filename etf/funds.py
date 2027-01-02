@@ -621,6 +621,10 @@ HISTORY = {
 # Bitcoin Price Index (XBX) to the CoinDesk Bitcoin Benchmark Rate on 2026-04-01.
 BRRNY = "CME CF Bitcoin Reference Rate - New York Variant"
 MARKETVECTOR = "MarketVector Bitcoin Benchmark Rate"
+# 21Shares changed benchmarks before the ticker change. Its history is not restated.
+# https://www.21shares.com/en-us/products-us/tbit
+FTSE_BITCOIN = "FTSE Bitcoin Index"
+FTSE_START = pd.Timestamp("2026-08-27")
 FUND_INDEX = {
     "IBIT": BRRNY, "BITB": BRRNY, "ARKB": BRRNY, "BRRR": BRRNY, "EZBC": BRRNY, "BTCW": BRRNY,
     "HODL": MARKETVECTOR,
