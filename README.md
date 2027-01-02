@@ -227,12 +227,14 @@ fees, trust transfers and reconciliation adjustments. Neither change alone prove
 
 ### Collecting late ETF disclosures
 
-The main release is scheduled for 00:30 UTC. A second pass at 04:15 UTC Tuesday
+The main release is scheduled for 00:30 UTC. A second pass at 08:15 UTC Tuesday
 through Saturday checks the same report date for delayed US filings and prices.
 For a manual retry, select **Recheck ETF data** in Update Bitcoin Reports.
 The retry verifies the original manifest and preserves all non-ETF files and
 model parameters. It skips publication when there is no material revision.
-Scheduled start times can vary. Check the release timestamp and source dates.
+The job summary compares each fund's latest session with the first release even
+when the check finds no revisions. Scheduled start times can vary. Check the
+actual release timestamp and source dates.
 
 The [disclosure archive](https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/etf_disclosures.csv)
 retains dated inputs even when a fund publishes only some fields. Use

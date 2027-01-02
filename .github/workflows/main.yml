@@ -11,7 +11,7 @@ on:
     # and safely after the New York market close.
     - cron: "30 0 * * *"
     # Recheck late US issuer postings without rebuilding the daily market data.
-    - cron: "15 4 * * 2-6"
+    - cron: "15 8 * * 2-6"
   workflow_dispatch:
     inputs:
       etf_only:
@@ -121,7 +121,7 @@ jobs:
       - name: Generate reports or refresh ETF observations
         id: generate
         env:
-          ETF_ONLY: ${{ github.event.schedule == '15 4 * * 2-6' || inputs.etf_only == true }}
+          ETF_ONLY: ${{ github.event.schedule == '15 8 * * 2-6' || inputs.etf_only == true }}
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           REPORT_DATE=$(date -u -d "yesterday" +%Y-%m-%d)
@@ -238,7 +238,7 @@ jobs:
       - name: Commit and push reports
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ETF_ONLY: ${{ github.event.schedule == '15 4 * * 2-6' || inputs.etf_only == true }}
+          ETF_ONLY: ${{ github.event.schedule == '15 8 * * 2-6' || inputs.etf_only == true }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"

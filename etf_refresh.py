@@ -95,6 +95,33 @@ def _changed(directory, stage, names):
     return changed
 
 
+def _record_check(directory, daily, health, changed):
+    """Measure what the second poll adds, including on days with no publication."""
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary:
+        return
+    old = pd.read_csv(directory / "etf_daily.csv")
+    day = health["data_through"]
+    before = old.loc[old.date.eq(day)].set_index("fund")
+    after = daily.loc[daily.date.eq(day)].set_index("fund")
+    with open(summary, "a", encoding="utf-8") as stream:
+        result = "Revisions ready for validation" if changed else "No material revisions"
+        print("### ETF recheck", file=stream)
+        print(f"{result} for {day}. Checked at {health.get('generated_at_utc', 'unknown')}.", file=stream)
+        print("\n| Fund | Previous flow source | Current flow source | USD change | BTC balance change |",
+              "\n|---|---|---|---:|---:|", file=stream)
+        for symbol, row in after.sort_index().iterrows():
+            prior = before.loc[symbol] if symbol in before.index else None
+            if prior is None:
+                print(f"| {symbol} | missing | {row.flow_source} | — | — |", file=stream)
+                continue
+            usd = row.flow_usd - prior.flow_usd
+            amount = f"{usd:+,.2f}" if pd.notna(usd) else "—"
+            print(f"| {symbol} | {prior.flow_source} | {row.flow_source} | {amount} | "
+                  f"{row.btc_held - prior.btc_held:+,.6f} |", file=stream)
+        print(file=stream)
+
+
 def refresh(directory, report_date):
     """Return False for an unchanged collection. Invalid candidates never replace the release."""
     directory = Path(directory).resolve()
@@ -129,9 +156,11 @@ def refresh(directory, report_date):
         errors = verify_series(daily, totals, quarterly)
         if errors or totals.date.iloc[-1] != str(last.date()):
             raise ValueError(f"Invalid refreshed ETF series or last trading date: {errors}")
-        if not _changed(directory, stage, frames):
-            return False
+        changed = _changed(directory, stage, frames)
+        _record_check(directory, daily, health, changed)
         etf.write_etf_health(health, stage)
+        if not changed:
+            return False
         names = set(before["files"]) | set(frames)
         after = write_release_manifest(stage, day, names, before["model_parameters"])
         _verified(stage, day)

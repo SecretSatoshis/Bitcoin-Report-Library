@@ -132,3 +132,15 @@ class RefreshTests(TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid refreshed ETF"):
             self.run_refresh()
         self.assertEqual(json.loads(self.manifest.read_text()), self.before)
+
+    def test_unchanged_poll_still_measures_late_updates_in_job_summary(self):
+        summary = self.path.parent / "summary.md"
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}), patch.object(
+                etf_refresh.etf, "get_etf_release", return_value=(self.frames, self.health)):
+            self.assertFalse(etf_refresh.refresh(self.path, self.day))
+            self.assertIn("No material revisions", summary.read_text())
+            self.assertIn("MSBT | provisional | provisional | +0.00", summary.read_text())
+            self.rows.loc[self.rows.fund.eq("MSBT"), "flow_source"] = "shares"
+            self.retotal()
+            self.assertTrue(etf_refresh.refresh(self.path, self.day))
+            self.assertIn("MSBT | provisional | shares | +0.00", summary.read_text())
