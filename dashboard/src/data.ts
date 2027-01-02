@@ -6,6 +6,8 @@ export interface ReleaseManifest {
   schema_version: number;
   report_date: string;
   release_id: string;
+  revision?: string;
+  etf_sessions?: string[];
   generated_at: string;
   files: Record<string, { sha256: string; size_bytes: number }>;
 }
@@ -32,6 +34,7 @@ export interface Candle {
   close: number;
 }
 export interface ChartPayload {
+  revision?: string;
   schemaVersion: 2;
   id: string;
   family: string;
@@ -91,10 +94,16 @@ export interface EtfFundRow {
   flow7dUsd: number | null;
   btcSource: string;
   usesDailyFeed7d: boolean;
+  flowSource7d: string;
 }
 export interface EtfSummary {
   asOf: string;
   asOfLabel: string;
+  expectedSession: string | null;
+  delayed: boolean;
+  quality1d: string;
+  quality7d: string;
+  quality30d: string;
   fundCount: number;
   totalBtc: number;
   supplySharePct: number | null;
@@ -120,6 +129,7 @@ export interface Metric {
   downIsGood?: boolean;
 }
 export interface DashboardData {
+  revision?: string;
   reportDate: string;
   dateLabel: string;
   month: string;
@@ -173,6 +183,7 @@ export interface RelativeRankChange {
   currentRank: number | null;
   previousRank: number | null;
   change: number | null;
+  comparableChange?: number;
   status: "available" | "missing_current" | "missing_baseline" | "missing_both";
 }
 export type RelativeRankChanges = Record<RelativeRankPeriod, Record<string, RelativeRankChange>>;
@@ -234,6 +245,17 @@ export function readRelativeRankChanges(t: Tables, date: string): RelativeRankCh
     if (row.Status !== status || (row.Change.trim() && change === null)
       || change !== (status === "available" ? previousRank! - currentRank! : null)) invalid("invalid availability or rank change");
     result[period][row.Asset] = { currentDate: date, baselineDate: baselines[period], currentRank, previousRank, change, status };
+  }
+  // Keep the published absolute ranks intact. Compare the same assets on both dates.
+  for (const period of periods) {
+    const entries = Object.values(result[period]);
+    const shared = entries.filter((r) => r.status === "available");
+    if (!entries.some((r) => r.status === "missing_current" || r.status === "missing_baseline")) continue;
+    for (const row of shared) {
+      const current = shared.filter((r) => r.currentRank! < row.currentRank!).length;
+      const prior = shared.filter((r) => r.previousRank! < row.previousRank!).length;
+      row.comparableChange = prior - current;
+    }
   }
   return result;
 }
@@ -727,7 +749,6 @@ export function pricePayload(
 // Outlier years included in Average/Median calculations but hidden by default on initial chart load
 // so their scale does not flatten every other year until toggled on in the legend.
 export const DEFAULT_HIDDEN_SEASONAL_YEARS = ["2017"];
-export const HIDDEN_SEASONAL_YEARS = DEFAULT_HIDDEN_SEASONAL_YEARS;
 export function seasonalPayload(
   rows: Row[],
   date: string,
@@ -832,7 +853,7 @@ export function seasonalPayload(
   p.coverage = `2014/${date}`;
   return p;
 }
-export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | null {
+export function readEtfSummary(t: Tables, supply: number | null, sessions: string[] = []): EtfSummary | null {
   const totalsRows = t[ETF_TOTALS_FILE];
   const dailyRows = t[ETF_DAILY_FILE];
   if (!totalsRows?.length || !dailyRows?.length) return null;
@@ -840,6 +861,7 @@ export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | n
   const totals = totalsRows
     .map((r) => ({
       date: iso(r.date),
+      quality: r.flow_status || "unclassified",
       totalBtc: num(r.total_btc),
       flowBtc: num(r.total_flow_btc),
       flowUsd: num(r.total_flow_usd),
@@ -853,10 +875,24 @@ export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | n
   if (!totals.length) return null;
 
   const latest = totals.at(-1)!;
+  const expectedSession = sessions.at(-1) ?? null;
+  const delayed = expectedSession !== null && latest.date !== expectedSession;
   const asOfMs = Date.parse(latest.date + "T00:00:00Z");
   const cutoffIso = (days: number) =>
     new Date(asOfMs - days * 86400000).toISOString().slice(0, 10);
+  const observed = new Set(totals.map((r) => r.date));
+  if (observed.size !== totals.length) throw new Error("Duplicate ETF session");
+  const quality = (days: number) => {
+    const start = cutoffIso(days);
+    if (sessions.some((d) => d > start && d <= latest.date && !observed.has(d))) return "incomplete";
+    const values = totals.filter((r) => r.date > start);
+    if (values.some((r) => r.flowUsd === null || r.flowBtc === null)) return "incomplete";
+    for (const level of ["incomplete", "provisional", "estimated"])
+      if (values.some((r) => r.quality === level)) return level;
+    return values.every((r) => r.quality === "complete") ? "complete" : "unclassified";
+  };
   const sumWindow = (days: number, pick: (r: typeof latest) => number | null) => {
+    if (quality(days) === "incomplete") return null;
     const start = cutoffIso(days);
     const values = totals
       .filter((r) => r.date > start && r.date <= latest.date)
@@ -868,14 +904,26 @@ export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | n
   const start7d = cutoffIso(7);
   const flow7dByFund = new Map<string, number>();
   const dailyFeedFunds = new Set<string>();
+  const sources = new Map<string, Set<string>>();
+  const reported = new Map<string, Set<string>>();
+  const expected7d = sessions.filter((d) => d > start7d && d <= latest.date);
   const incompleteFunds = new Set<string>();
   for (const r of dailyRows) {
     const d = iso(r.date);
     if (d <= start7d || d > latest.date) continue;
-    if (["provisional", "daily flows", "exact + daily flows"].includes(r.btc_source))
-      dailyFeedFunds.add(r.fund);
+    const dates = reported.get(r.fund) ?? new Set<string>();
+    if (dates.has(d)) throw new Error("Duplicate ETF fund/session");
+    reported.set(r.fund, dates.add(d));
+    const labels = sources.get(r.fund) ?? new Set<string>();
+    const provisional = r.flow_source
+      ? r.flow_source === "provisional"
+      : ["provisional", "daily flows", "exact + daily flows"].includes(r.btc_source);
+    if (provisional && (!r.flow_basis || /TFTC/i.test(r.flow_basis))) dailyFeedFunds.add(r.fund);
+    const label = r.flow_basis || (r.flow_source === "holdings" ? "Holdings estimate"
+      : r.flow_source === "shares" ? "Shares" : r.flow_source || "Calculated");
+    sources.set(r.fund, labels.add(label));
     const f = num(r.flow_usd);
-    if (f === null || ["carried forward", "exact + unknown flow"].includes(r.btc_source))
+    if (f === null || r.flow_source === "unavailable" || (!r.flow_source && ["carried forward", "exact + unknown flow"].includes(r.btc_source)))
       incompleteFunds.add(r.fund);
     if (f !== null) flow7dByFund.set(r.fund, (flow7dByFund.get(r.fund) ?? 0) + f);
   }
@@ -885,16 +933,19 @@ export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | n
     .map((r) => {
       const btcHeld = num(r.btc_held);
       if (btcHeld === null) return null;
+      if (expected7d.some((d) => !reported.get(r.fund)?.has(d))) incompleteFunds.add(r.fund);
+      const unavailable = r.flow_source === "unavailable" || (!r.flow_source && r.btc_source === "carried forward");
       return {
         fund: r.fund,
         btcHeld,
         netAssetsUsd: num(r.net_assets_usd),
         marketSharePct: num(r.market_share_pct),
-        flowBtc: r.btc_source === "carried forward" ? null : num(r.flow_btc),
-        flowUsd: r.btc_source === "carried forward" ? null : num(r.flow_usd),
+        flowBtc: unavailable ? null : num(r.flow_btc),
+        flowUsd: unavailable ? null : num(r.flow_usd),
         flow7dUsd: !incompleteFunds.has(r.fund) && flow7dByFund.has(r.fund) ? flow7dByFund.get(r.fund)! : null,
         btcSource: r.btc_source || "",
         usesDailyFeed7d: dailyFeedFunds.has(r.fund),
+        flowSource7d: dailyFeedFunds.has(r.fund) ? "Includes TFTC" : [...(sources.get(r.fund) ?? [])].join(", "),
       };
     })
     .filter((r): r is EtfFundRow => r !== null)
@@ -910,6 +961,11 @@ export function readEtfSummary(t: Tables, supply: number | null): EtfSummary | n
   return {
     asOf: latest.date,
     asOfLabel,
+    expectedSession,
+    delayed,
+    quality1d: quality(1),
+    quality7d: quality(7),
+    quality30d: quality(30),
     fundCount: latest.funds ?? latestFunds.length,
     totalBtc: latest.totalBtc,
     supplySharePct:
@@ -946,7 +1002,7 @@ function formatCompactFlowUsd(value: number): string {
   return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
 }
 
-function buildRegimeSummary(params: {
+export function buildRegimeSummary(params: {
   dateLabel: string;
   modelRows: Row[];
   supplyInProfit: number | null;
@@ -960,7 +1016,7 @@ function buildRegimeSummary(params: {
   const price = num(latest?.["BTC Price"]);
   const ma200 = num(latest?.["200-day MA"]);
   const powerLaw = num(latest?.["Power Law Price"]);
-  const allPrices = modelRows
+  const allPrices = modelRows.slice(0, -1)
     .map((r) => num(r["BTC Price"]))
     .filter((v): v is number => v !== null && v > 0);
   const ath = allPrices.length ? Math.max(...allPrices) : null;
@@ -978,9 +1034,10 @@ function buildRegimeSummary(params: {
     if (ath !== null && ath > 0) {
       const ddPct = ((price - ath) / ath) * 100;
       parts.push(
-        ddPct >= -0.05
+        price > ath
           ? `at a new daily closing all-time high`
-          : `${Math.abs(ddPct).toFixed(1)}% below its ${usd(ath)} closing ATH`,
+          : price === ath ? "matching its previous closing high"
+          : `${Math.abs(ddPct) < 0.1 ? "less than 0.1" : Math.abs(ddPct).toFixed(1)}% below its ${usd(ath)} closing ATH`,
       );
     }
     sentences.push(
@@ -1007,8 +1064,10 @@ function buildRegimeSummary(params: {
       ? ` (${(price / powerLaw).toFixed(2)}× fair value)`
       : "";
   let second = `On-chain sentiment reads ${sentiment}${nuplDetail}${profitDetail} with Power Law valuation ${valuation}${plMultiple}`;
-  if (etf && etf.flow7dUsd !== null) {
-    second += `, while US spot ETFs saw ${formatCompactFlowUsd(etf.flow7dUsd)} in 7-day net flows (${(etf.totalBtc / 1e6).toFixed(2)}M BTC held)`;
+  if (etf?.delayed) {
+    second += `. ETF data is delayed through ${etf.asOfLabel} (expected ${etf.expectedSession})`;
+  } else if (etf && etf.flow7dUsd !== null) {
+    second += `, while US spot ETFs saw ${formatCompactFlowUsd(etf.flow7dUsd)} in 7-day net flows through ${etf.asOfLabel} (${etf.quality7d}, ${(etf.totalBtc / 1e6).toFixed(2)}M BTC held)`;
   }
   sentences.push(`${second}.`);
   return sentences;
@@ -1182,7 +1241,10 @@ export function createDashboard(
   const modelRows = t["onchain_price_models.csv"].filter((r) => iso(r.date) <= date);
   const nupl7d = computeNupl7d(modelRows);
   const supplyValue = num(summary("Bitcoin Supply")?.Value);
-  const etf = readEtfSummary(t, supplyValue);
+  const sessions = release.etf_sessions?.map(iso);
+  if (sessions?.some((d, i) => d > date || (i > 0 && d <= sessions[i - 1]))) throw new Error("Invalid ETF session calendar");
+  const etf = readEtfSummary(t, supplyValue, sessions);
+  if (etf && etf.asOf > date) throw new Error("ETF data is newer than the report");
   const dateLabel = d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -1202,6 +1264,7 @@ export function createDashboard(
     etf,
   });
   return {
+    revision: release.revision,
     reportDate: date,
     year,
     month: d.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),

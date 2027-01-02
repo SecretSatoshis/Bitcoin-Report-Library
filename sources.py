@@ -22,6 +22,7 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 import requests
+from http_policy import get_with_retries as _http_get_with_retries
 import yfinance as yf
 from yfinance.exceptions import YFException
 
@@ -63,8 +64,6 @@ MINER_EFFICIENCY_COLUMNS = [
 
 BRK_BULK_MAX_ATTEMPTS = 3
 BRK_BULK_INITIAL_BACKOFF_SECONDS = 1.0
-HTTP_RETRY_MAX_ATTEMPTS = 3
-HTTP_RETRY_INITIAL_BACKOFF_SECONDS = 1.0
 # Errors that retrying the same request cannot fix: the request is split or the series
 # reported missing instead.
 BRK_SEMANTIC_ERROR_CODES = {
@@ -73,38 +72,6 @@ BRK_SEMANTIC_ERROR_CODES = {
     "metric_not_found",
 }
 
-
-def _http_get_with_retries(
-    url: str,
-    *,
-    params: Optional[dict] = None,
-    timeout: float = API_TIMEOUT,
-    max_attempts: int = HTTP_RETRY_MAX_ATTEMPTS,
-    initial_backoff_seconds: float = HTTP_RETRY_INITIAL_BACKOFF_SECONDS,
-) -> requests.Response:
-    """GET a URL with exponential backoff on connection errors, 429s, and 5xx statuses."""
-    response = None
-    for attempt in range(1, max_attempts + 1):
-        try:
-            if params is None:
-                response = requests.get(url, timeout=timeout)
-            else:
-                response = requests.get(url, params=params, timeout=timeout)
-        except requests.RequestException:
-            if attempt >= max_attempts:
-                raise
-            time.sleep(initial_backoff_seconds * (2 ** (attempt - 1)))
-            continue
-
-        transient = response.status_code == 429 or 500 <= response.status_code <= 599
-        if transient and attempt < max_attempts:
-            time.sleep(initial_backoff_seconds * (2 ** (attempt - 1)))
-            continue
-        break
-
-    assert response is not None
-    response.raise_for_status()
-    return response
 
 # Prefix of the temporary per-column observation dates on market data. They survive the
 # merge, drive the freshness checks, and are dropped by `forward_fill_market_data`.
@@ -225,7 +192,7 @@ def _retry_yahoo_close(ticker: str, start_date: str, end_date: str) -> Optional[
 
 
 def get_price(
-    tickers: dict, start_date: str, end_date: Optional[str] = None
+    tickers: dict, start_date: str, end_date: Optional[str] = None, *, observed_only: bool = False
 ) -> pd.DataFrame:
     """Daily closes for every ticker in `tickers`, from one batched Yahoo download.
 
@@ -286,7 +253,9 @@ def get_price(
             col.index, index=col.index
         ).where(col[value_column].notna())
         # Put trading days on the daily calendar, bridging weekends and holidays.
-        col = col.reindex(date_range).ffill(limit=MARKET_DATA_MAX_FFILL_DAYS)
+        col = col.reindex(date_range)
+        if not observed_only:  # Direct callers retain the daily calendar with bounded carry.
+            col = col.ffill(limit=MARKET_DATA_MAX_FFILL_DAYS)
         data_frames.append(col)
 
     if missing:
@@ -434,25 +403,6 @@ def _split_adjust_yahoo_shares(
     return adjusted
 
 
-def _current_yahoo_market_cap(stock) -> Optional[float]:
-    """Return Yahoo's current scalar cap only as a last-date availability fallback."""
-    market_cap = None
-    try:
-        market_cap = stock.fast_info.get("market_cap")
-    except YAHOO_DATA_ERRORS:
-        market_cap = None
-    if market_cap is None:
-        try:
-            market_cap = stock.info.get("marketCap")
-        except YAHOO_DATA_ERRORS:
-            market_cap = None
-    try:
-        market_cap = float(market_cap)
-    except (TypeError, ValueError):
-        return None
-    return market_cap if np.isfinite(market_cap) and market_cap > 0 else None
-
-
 def _yahoo_close(history: pd.DataFrame) -> pd.Series:
     """Positive daily closes from a Yahoo history frame, one per exchange-local date."""
     close = _normalize_yahoo_series(history["Close"])
@@ -554,27 +504,6 @@ def _historical_market_cap(stock, ticker: str, fetch_start: str, fetch_end: str,
     return market_cap.dropna(), fx_close
 
 
-def _live_market_cap_fallback(stock, ticker: str, fx_close, requested_end: pd.Timestamp):
-    """Yahoo's live scalar market cap for the final date only, in USD, or None."""
-    current = _current_yahoo_market_cap(stock)
-    fx_symbol = YAHOO_MARKET_CAP_FX_TICKERS.get(ticker)
-    if current is None or not fx_symbol:
-        return current
-    if fx_close is None or fx_close.empty:
-        try:
-            fx_start = (requested_end - pd.Timedelta(days=14)).strftime("%Y-%m-%d")
-            fx_end = (requested_end + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-            fx_close = _yahoo_fx_close(fx_symbol, fx_start, fx_end)
-        except YAHOO_DATA_ERRORS:
-            return None
-    if fx_close is None or fx_close.empty:
-        return None
-    recent_fx = fx_close.loc[
-        fx_close.index >= requested_end - pd.Timedelta(days=MARKET_DATA_MAX_FFILL_DAYS)
-    ]
-    return current * float(recent_fx.iloc[-1]) if not recent_fx.empty else None
-
-
 def get_market_caps(
     tickers: dict, start_date: str, end_date: Optional[str] = None
 ) -> pd.DataFrame:
@@ -582,7 +511,7 @@ def get_market_caps(
 
     Values are NaN before Yahoo's first share observation. Renamed tickers are stitched
     under the current ticker, and non-USD listings are converted at the historical FX
-    close. If no history can be built, Yahoo's live market cap fills the final date only.
+    close. Missing or stale historical data stays blank. A live quote has no dated close.
     """
     stocks = list(tickers.get("stocks", []))
     requested_start = pd.to_datetime(start_date).normalize()
@@ -609,9 +538,8 @@ def get_market_caps(
     for ticker in stocks:
         value_column = f"{ticker}_market_cap"
         stock = yf.Ticker(ticker)
-        fx_close = None
         try:
-            market_cap, fx_close = _historical_market_cap(
+            market_cap, _ = _historical_market_cap(
                 stock, ticker, fetch_start, fetch_end, requested_end
             )
             valid_dates = market_cap.index.intersection(data.index)
@@ -623,26 +551,9 @@ def get_market_caps(
                 stacklevel=2,
             )
 
-        recent_window = data.loc[
-            requested_end - pd.Timedelta(days=MARKET_DATA_MAX_FFILL_DAYS) : requested_end,
-            value_column,
-        ]
-        if pd.isna(data.loc[requested_end, value_column]) and not recent_window.notna().any():
-            current_market_cap = _live_market_cap_fallback(stock, ticker, fx_close, requested_end)
-            if current_market_cap is not None:
-                # A live quote among settled closes: final row only, and logged.
-                reason = (
-                    "no historical share series was available for this ticker"
-                    if not data[value_column].notna().any()
-                    else "historical share series did not cover the trailing window"
-                )
-                warnings.warn(
-                    f"{value_column} on {requested_end.date()} is Yahoo's live scalar "
-                    f"market cap, not a settled close: {reason}",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
-                data.loc[requested_end, value_column] = current_market_cap
+        if not data.loc[requested_end - pd.Timedelta(days=MARKET_DATA_MAX_FFILL_DAYS):, value_column].notna().any():
+            warnings.warn(f"{value_column}: no dated cap within the fill limit at {requested_end.date()}",
+                          RuntimeWarning, stacklevel=2)
 
     return data.reset_index()
 
@@ -1018,10 +929,10 @@ def get_data(
     def _fetch_yahoo():
         # Keep yfinance calls on one worker to avoid shared SQLite cache lock contention.
         if price_end_date is not None:
-            fetched_prices = get_price(tickers, start_date, end_date=price_end_date)
+            fetched_prices = get_price(tickers, start_date, end_date=price_end_date, observed_only=True)
             fetched_caps = get_market_caps(tickers, start_date, end_date=market_cap_end_date)
         else:
-            fetched_prices = get_price(tickers, start_date)
+            fetched_prices = get_price(tickers, start_date, observed_only=True)
             fetched_caps = get_market_caps(tickers, start_date)
         return fetched_prices, fetched_caps
 

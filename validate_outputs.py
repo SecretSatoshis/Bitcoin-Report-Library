@@ -14,6 +14,8 @@ import pandas as pd
 
 from annual_data import ANNUAL_REFERENCE_FILE, ANNUAL_SERIES
 from candle_data import CANDLE_FILES, validate_candle_exports
+from release_manifest import release_revision
+from etf.common import is_us_trading_day, previous_us_trading_day
 from etf import ETF_FILES, DISCLOSURES_FILE
 from etf.quality import verify_series
 from freshness import assert_price_outlook_current
@@ -344,7 +346,10 @@ def _validate_history_position(
         return
 
     current = frame.loc[frame[year_column].notna(), index_column]
-    positions = pd.to_numeric(current, errors="coerce").dropna()
+    positions = pd.to_numeric(current, errors="coerce")
+    if not np.isfinite(positions).all() or (positions % 1 != 0).any():
+        errors.append(f"{filename}: current-year positions must be finite integer days")
+        return
     if positions.empty:
         errors.append(f"{filename}: current-year column {year_column!r} is empty")
         return
@@ -533,13 +538,19 @@ def _validate_cycle_contracts(
     cycle = frames.get("cycle_low_data.csv")
     cycle_columns = {"days_since_cycle_low", "index_value", "Cycle"}
     if cycle is not None and cycle_columns.issubset(cycle.columns):
+        if "observation_date" in cycle:
+            dates = pd.to_datetime(cycle.observation_date, errors="coerce")
+            if dates.isna().any() or not dates.diff().iloc[1:].eq(pd.Timedelta(days=1)).all():
+                errors.append("cycle_low_data.csv: observation dates overlap or have gaps")
         for label, group in cycle.groupby("Cycle", sort=False):
-            ordered = group.sort_values("days_since_cycle_low")
+            ordered = group
             days = pd.to_numeric(ordered["days_since_cycle_low"], errors="coerce")
             values = pd.to_numeric(ordered["index_value"], errors="coerce")
             if days.isna().any() or values.isna().any():
                 errors.append(f"cycle_low_data.csv: {label!r} has non-numeric rows")
                 continue
+            if not np.array_equal(days, np.arange(len(group))):
+                errors.append(f"cycle_low_data.csv: {label!r} day numbers must be consecutive")
             if days.iloc[0] != 0 or not np.isclose(values.iloc[0], 1.0):
                 errors.append(
                     f"cycle_low_data.csv: {label!r} must start at day 0/index 1.0"
@@ -559,12 +570,14 @@ def _validate_cycle_contracts(
                 "and must be omitted"
             )
         for label, group in halving.groupby("Era", sort=False):
-            ordered = group.sort_values("days_since_halving")
+            ordered = group
             days = pd.to_numeric(ordered["days_since_halving"], errors="coerce")
             values = pd.to_numeric(ordered["index_value"], errors="coerce")
             if days.isna().any() or values.isna().any():
                 errors.append(f"halving_data.csv: {label!r} has non-numeric rows")
                 continue
+            if not np.array_equal(days, np.arange(len(group))):
+                errors.append(f"halving_data.csv: {label!r} day numbers must be consecutive")
             if days.iloc[0] != 0 or not np.isclose(values.iloc[0], 1.0):
                 errors.append(
                     f"halving_data.csv: {label!r} must start at day 0/index 1.0"
@@ -673,6 +686,7 @@ def _validate_report_agreement(
     _validate_price_agreement(frames, expected_report_date, errors)
     _validate_return_agreement(frames, expected_report_date, errors)
     _validate_cycle_contracts(frames, errors)
+    _validate_dated_output(frames, "cycle_low_data.csv", "observation_date", expected_report_date, errors)
     _validate_price_moving_averages(frames, errors)
 
 
@@ -816,7 +830,7 @@ MAX_STOCK_DAILY_JUMP_RATIO = 2.0
 
 
 def _validate_relative_value_comparison(frames: dict[str, pd.DataFrame], errors: list[str]) -> None:
-    """Require every row in relative_value_comparison.csv to have finite positive cap and BTC price."""
+    """Require positive sizes, except explicitly unavailable stocks missing both measurements."""
     table = frames.get("relative_value_comparison.csv")
     required = {"Asset", "Market Cap (USD)", "BTC Price at Market Cap"}
     if table is None or not required.issubset(table.columns):
@@ -826,6 +840,12 @@ def _validate_relative_value_comparison(frames: dict[str, pd.DataFrame], errors:
     bad_cap = ~(np.isfinite(caps) & caps.gt(0))
     bad_price = ~(np.isfinite(prices) & prices.gt(0))
     bad_mask = bad_cap | bad_price
+    if "Coverage" in table:
+        stocks = {a["name"] for a in asset_valuation_definitions() if a.get("market_cap", "").endswith("_market_cap")}
+        absent = table["Coverage"].eq("unavailable")
+        valid_absence = (absent & table.Asset.isin(stocks)
+                         & table["Market Cap (USD)"].isna() & table["BTC Price at Market Cap"].isna())
+        bad_mask = (bad_mask | absent) & ~valid_absence
     if bad_mask.any():
         assets = table.loc[bad_mask, "Asset"].astype(str).tolist()
         errors.append(
@@ -875,6 +895,11 @@ def validate_outputs(
     output_dir = Path(output_dir)
     expected_report_date = pd.to_datetime(expected_report_date).normalize()
     if rules is None:
+        if require_release_manifest:
+            missing = [name for name in (*CANDLE_FILES, *ETF_FILES) if not (output_dir / name).is_file()]
+            if missing:
+                errors = ["Required release inputs missing: " + ", ".join(missing)]
+                return errors
         rules = dict(OUTPUT_RULES)
         rules.update({name: bounds for name, bounds in ETF_RULES.items() if (output_dir / name).is_file()})
     errors: list[str] = []
@@ -941,8 +966,26 @@ def validate_outputs(
     _validate_stock_market_caps(master, errors)
     _validate_correlation_matrix(retained_frames, expected_report_date, errors)
     _validate_relative_rank_changes(retained_frames, output_dir, expected_report_date, errors, master=master)
-    _validate_annual_reference(retained_frames, errors)
+    _validate_annual_reference(retained_frames, errors, expected_report_date)
     _validate_etf(retained_frames, errors)
+    if require_release_manifest and 'etf_totals_daily.csv' in retained_frames:
+        totals = retained_frames['etf_totals_daily.csv']
+        expected = expected_report_date if is_us_trading_day(expected_report_date) else previous_us_trading_day(expected_report_date)
+        if totals.empty or 'date' not in totals or pd.to_datetime(totals.date.iloc[-1], errors='coerce') != expected:
+            # The collector can reuse hash-verified prior observations during an outage.
+            # Require the exact old cutoff and explicit health flag, never an unmarked truncation.
+            health_path = output_dir / "etf_health.json"
+            try:
+                health = json.loads(health_path.read_text())
+            except (OSError, ValueError):
+                health = {}
+            end = (pd.to_datetime(totals.date.iloc[-1], errors="coerce")
+                   if not totals.empty and "date" in totals else pd.NaT)
+            if (not isinstance(health, dict) or health.get("status") != "reused" or pd.isna(end)
+                    or end > expected or health.get("data_through") != str(end.date())
+                    or health.get("report_date") != str(expected_report_date.date())):
+                errors.append(f"ETF history must end at the expected session {expected.date()}")
+
     if any((output_dir / name).exists() for name in CANDLE_FILES):
         try:
             candle_master = (
@@ -1055,11 +1098,19 @@ def _validate_correlation_window(table, frames, report_date, period, errors):
                 errors.append(f"{name}: {asset} Bitcoin correlation differs from performance table")
 
 
-def _validate_annual_reference(frames, errors):
+def _validate_annual_reference(frames, errors, report_date=None):
     """Every annual series is present, once per year."""
     table = frames.get(ANNUAL_REFERENCE_FILE)
     if table is None or "series" not in table or "year" not in table:
         return
+    year = pd.to_numeric(table.year, errors="coerce")
+    if (year.isna().any() or (year % 1 != 0).any() or year.lt(1).any()
+            or (report_date is not None and year.gt(report_date.year).any())):
+        errors.append(f"{ANNUAL_REFERENCE_FILE}: invalid or future observation year")
+    if "value" in table:
+        value = pd.to_numeric(table.value, errors="coerce")
+        if not (np.isfinite(value) & value.gt(0)).all():
+            errors.append(f"{ANNUAL_REFERENCE_FILE}: invalid annual value")
     missing = sorted(set(ANNUAL_SERIES) - set(table["series"]))
     if missing:
         errors.append(f"{ANNUAL_REFERENCE_FILE}: missing series {missing}")
@@ -1175,6 +1226,12 @@ def _validate_release_manifest(output_dir, expected_report_date, errors, require
     if not isinstance(files, dict) or set(files) != expected_files:
         errors.append("release_manifest.json: file inventory does not match generated outputs")
         return
+    if "revision" in manifest:
+        try:
+            if release_revision(manifest) != manifest["revision"]:
+                errors.append("release_manifest.json: revision does not match content")
+        except (TypeError, KeyError, ValueError):
+            errors.append("release_manifest.json: invalid revision inputs")
     for name in expected_files:
         record = files[name]
         target = Path(output_dir) / name

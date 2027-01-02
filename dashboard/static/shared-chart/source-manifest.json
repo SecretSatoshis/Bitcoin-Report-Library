@@ -1,20 +1,29 @@
 {
   "source": "Bitcoin-Chart-Library",
   "files": {
-    "renderer.js": "859a811da611a2ed2b903d0d27c9c4d34ea3fe730a54d3fec70467953121cdb2",
+    "renderer.js": "1c46d976bcce0377c7506b965406745b97efb9eee1018d4a122b7ddf5c7e917d",
     "chart.html": "04acec88f951f38bad530fb828f66b3c6e4a5777146ef1e7bd11140f872b7f4f",
     "chart.css": "dfa973971d619e451f99f0f2f3b9e53eeaae8a221efcd686c049d6c842282d68",
     "site.css": "e2fc113d159f7e2c2ea4c1f30200f92c8d35003b974adebf24acac6b43631487",
+    "dashboard.css": "f63e143f589dc094da8b5e34e2937d2c6059d0e103624d1b2a110f1b6ce28c4d",
     "vendor-lock.json": "3b38781476f5ed3b5331e3710752e47c43b9e90c28931835f579765185a45c89",
     "fonts/JetBrainsMono-latin.woff2": "1e06740a02a443fb7f3eeda8fcaa685a0f6c620e3f01e6666e847295469ce3ad",
     "fonts/Syne-latin.woff2": "cfff412005eed2f0152d1c110c78ac564642b943e64322fbd687083177d6fa70",
-    "scripts/sync-dashboard.py": "3151785fc6a85842e70d050fa9d4d4784d73eed2b817ea754556fff8d53ef135"
+    "scripts/sync-dashboard.py": "bc386e062bec43405cf64bbccd179c083feeabaf3e46db03c0640d8633ef0759"
+  },
+  "modules": {
+    "chart_style.py": "602e432ebda799360ed59bb37b7abc9c89f74da61cc8b54ca1292d244c815d19",
+    "chart_templates/events.py": "c3a44ebfed51bf8b71053491d57761afdb2067119222c33de0da8887fa7659c6"
+  },
+  "components": {
+    "chart-colors.json": "157091a2835f8a09c806cb1e52c1444037571ec8c9aab31f33ac5858cf4b372e",
+    "chart-events.json": "a21f5139f5ce8b1c0dfe14b79918350771bc018d1b0f2a0eb98ed286c5267b3d"
   },
   "assets": {
     "FONT_MONO": "assets/JetBrainsMono-latin.1e06740a02a443fb.woff2",
     "FONT_DISPLAY": "assets/Syne-latin.cfff412005eed2f0.woff2",
     "STYLE": "assets/chart.8a927f07d11961b8.css",
-    "RENDERER": "assets/renderer.859a811da611a2ed.js",
+    "RENDERER": "assets/renderer.1c46d976bcce0377.js",
     "RUNTIME": "assets/lightweight-charts.e21cc5caa0226ef3.js",
     "LICENSE": "assets/LICENSE",
     "NOTICEFILE": "assets/NOTICE"
@@ -28,13 +37,13 @@
     "assets/JetBrainsMono-latin.1e06740a02a443fb.woff2": "1e06740a02a443fb7f3eeda8fcaa685a0f6c620e3f01e6666e847295469ce3ad",
     "assets/Syne-latin.cfff412005eed2f0.woff2": "cfff412005eed2f0152d1c110c78ac564642b943e64322fbd687083177d6fa70",
     "assets/chart.8a927f07d11961b8.css": "8a927f07d11961b8fa8150bf6db3783fdf5d1da5e76defca57c76576eb7683c5",
-    "assets/renderer.859a811da611a2ed.js": "859a811da611a2ed2b903d0d27c9c4d34ea3fe730a54d3fec70467953121cdb2",
+    "assets/renderer.1c46d976bcce0377.js": "1c46d976bcce0377c7506b965406745b97efb9eee1018d4a122b7ddf5c7e917d",
     "assets/lightweight-charts.e21cc5caa0226ef3.js": "e21cc5caa0226ef30bd8549c50b9ef926615f2a4ee6b4e486353477a55f598cf",
     "assets/LICENSE": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823",
     "assets/NOTICE": "f76c6afab94884448f0426e30d6e9d555ca7247894cd3484e477d2f87513036e",
-    "frame.html": "6165b64927683786e6cb0c9ec2c05fb4ed3f712c9c8e6471dacb9931fe138731",
-    "seasonal-mtd.html": "25763ee64e7fe24bee72058964daeefdfa86cc758e42d0a19817635f67484482",
-    "seasonal-ytd.html": "0c40bf25e3d05c28419b6f06406c7782b0a29c16a376eed47e74ef68cc8d1f41",
-    "embed-host.js": "bbdaebfcdc59927cd25bbba960a4dc55bb5f588afbf0f0f1f8156450f144909c"
+    "frame.html": "05d1dc0d868edaed36ae8e3bd81d3e0149ce23939f755d31b35b04dbf7c96c43",
+    "seasonal-mtd.html": "0563df40623e95ef49a118c18f780652bcfc2657b0868e79c0cc90663108191d",
+    "seasonal-ytd.html": "077a5719884b6d577c9ac0a47e5679d58f635c104ecc956028a0126504838c07",
+    "embed-host.js": "3755bd50df9cbda2487319140a6134d577f446d61e152e1210948e28b7d55041"
   }
 }

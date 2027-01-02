@@ -136,7 +136,6 @@ jobs:
             # The ETF history and annual fallbacks are carried from the committed release.
             cp -R csv "$RUNNER_TEMP/previous-release"
             export PREVIOUS_RELEASE_DIR="$RUNNER_TEMP/previous-release"
-            rm -rf csv && mkdir csv
             uv run --no-sync python main.py --report-date "$REPORT_DATE"
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
@@ -222,6 +221,7 @@ jobs:
       contents: write
     outputs:
       generated_at: ${{ steps.release.outputs.generated_at }}
+      revision: ${{ steps.release.outputs.revision }}
     steps:
       - name: Refresh TLS certificate trust
         uses: SecretSatoshis/.github/actions/refresh-tls-trust@deb19758624b41175b649a18223ee978bab34bcc
@@ -242,51 +242,51 @@ jobs:
       - name: Commit and push reports
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ETF_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '30 0 * * *') || inputs.etf_only == true }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add -A csv/ README.md index.html sitemap.xml
           git diff --cached --quiet || git commit -m "Update Reports"
           gh auth setup-git
-          # An ETF-only update is tied to this exact checkout. A non-fast-forward
-          # fails safely if a newer market release has been published in the meantime.
-          if [[ "$ETF_ONLY" != "true" ]]; then git pull --rebase origin main; fi
+          # Never rebase validated artifacts over newer code or issuer history.
+          git fetch --no-tags origin main
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "::error::main advanced since validation. Generate a fresh release from the new base."
+            exit 1
+          fi
           git push origin HEAD:main
 
       - name: Record the release
         id: release
-        run: python3 -c "import json; print('generated_at=' + json.load(open('csv/release_manifest.json'))['generated_at'])" >> "$GITHUB_OUTPUT"
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("csv/release_manifest.json").read_text())
+          for field in ("generated_at", "revision"):
+              print(f"{field}={manifest[field]}")
+          PY
 
-  # The Chart Library builds from the release on GitHub Pages, so it is rebuilt only once
-  # Pages serves this run's release; an earlier build would chart the previous one.
   charts:
     needs: publish
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions: {}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      GENERATED_AT: ${{ needs.publish.outputs.generated_at }}
+      REVISION: ${{ needs.publish.outputs.revision }}
     steps:
       - name: Refresh TLS certificate trust
         uses: SecretSatoshis/.github/actions/refresh-tls-trust@deb19758624b41175b649a18223ee978bab34bcc
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            release_receipt.py
+          sparse-checkout-cone-mode: false
       - name: Wait for GitHub Pages to serve the release
-        env:
-          GENERATED_AT: ${{ needs.publish.outputs.generated_at }}
-        run: |
-          python3 - <<'PY'
-          import json, os, time, urllib.request
-          url = "https://secretsatoshis.github.io/Bitcoin-Report-Library/csv/release_manifest.json"
-          for _ in range(48):
-              try:
-                  with urllib.request.urlopen(f"{url}?t={time.time_ns()}", timeout=30) as response:
-                      if json.load(response).get("generated_at") == os.environ["GENERATED_AT"]:
-                          print("Pages serves the new release")
-                          break
-              except OSError as error:
-                  print(f"Retrying after {error}")
-              time.sleep(15)
-          else:
-              raise SystemExit("GitHub Pages did not serve the new release within 12 minutes")
-          PY
+        run: python3 release_receipt.py pages
 
       - name: Ask Vercel to rebuild the Chart Library
         env:
@@ -294,3 +294,6 @@ jobs:
         run: |
           test -n "$DEPLOY_HOOK" || { echo "::error::CHARTS_DEPLOY_HOOK_URL secret is not set"; exit 1; }
           curl --fail --silent --show-error -X POST "$DEPLOY_HOOK" > /dev/null
+
+      - name: Verify the chart build and a served ETF chart
+        run: python3 release_receipt.py charts

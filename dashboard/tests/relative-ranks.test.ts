@@ -120,3 +120,15 @@ test("older manifests omit rank data and keep the existing inputs readable", () 
   release.files[RELATIVE_RANK_FILE] = { sha256: "hash", size_bytes: 20 };
   assert.ok(releaseInputFiles(release).includes(RELATIVE_RANK_FILE));
 });
+
+test("a change in coverage alone does not produce a directional arrow", () => {
+  const t = tables();
+  for (const row of t[RELATIVE_RANK_FILE]) {
+    if (row.Asset === "Apple") Object.assign(row, { "Previous Rank": "", Status: "missing_baseline", Change: "" });
+    if (row.Asset === "NVIDIA") Object.assign(row, { "Previous Rank": "1", Change: "-1" });
+  }
+  const comparison = readRelativeRankChanges(t, date)!["7d"].Bitcoin;
+  assert.equal(comparison.change, -1);
+  assert.equal(comparison.comparableChange, 0);
+  assert.match(rankChip("Bitcoin", "7d", comparison), /Coverage changed.*unchanged.*>—<\/button>/);
+});

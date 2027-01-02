@@ -165,19 +165,22 @@ def forward_fill_market_data(
     row_dates = pd.Series(normalized_index, index=data.index)
 
     for column in _ordinary_market_columns(data):
-        filled = data[column].ffill(limit=market_max_age_days)
+        filled = data[column] if market_max_age_days == 0 else data[column].ffill(limit=market_max_age_days)
         marker_column = _source_observation_column(column)
         if marker_column in data.columns:
             source_dates = pd.to_datetime(
                 data[marker_column], errors="coerce"
-            ).ffill(limit=market_max_age_days)
+            )
+            if market_max_age_days:
+                source_dates = source_dates.ffill(limit=market_max_age_days)
             age_days = (row_dates - source_dates.dt.normalize()).dt.days
             filled = filled.where(age_days.between(0, market_max_age_days))
         data[column] = filled
 
     miner_columns = [c for c in MINER_EFFICIENCY_COLUMNS if c in data.columns]
     if miner_columns:
-        data[miner_columns] = data[miner_columns].ffill(limit=miner_max_age_days)
+        if miner_max_age_days != 0:
+            data[miner_columns] = data[miner_columns].ffill(limit=miner_max_age_days)
         if (
             miner_max_age_days is not None
             and MINER_EFFICIENCY_SOURCE_DATE_COLUMN in data.columns

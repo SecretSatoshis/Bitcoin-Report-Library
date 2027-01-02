@@ -13,6 +13,8 @@ from functools import cache
 import pandas as pd
 import requests
 
+from http_policy import get_with_retries
+
 try:
     from defusedxml import ElementTree as _SAFE_ET
 except ImportError:
@@ -181,17 +183,8 @@ def iso_date(text, *formats) -> str:
 def get(url: str, *, headers: dict | None = None, timeout: int = 60, attempts: int = 3) -> requests.Response:
     """GET with this library's user agent unless `headers` sets one, retrying transient failures."""
     headers = {"User-Agent": USER_AGENT, **(headers or {})}
-    for attempt in range(1, attempts + 1):
-        try:
-            response = requests.get(url, headers=headers, timeout=timeout)
-            response.raise_for_status()
-            return response
-        except requests.RequestException as error:
-            status = error.response.status_code if error.response is not None else None
-            if attempt == attempts or (status is not None and status < 500 and status not in TRANSIENT_STATUSES):
-                raise
-            time.sleep(2 ** attempt)
-    raise AssertionError("unreachable")
+    return get_with_retries(url, headers=headers, transient_statuses=TRANSIENT_STATUSES,
+                            timeout=timeout, max_attempts=attempts, initial_backoff_seconds=2)
 
 
 def post_json(url: str, payload: dict, *, timeout: int = 60, attempts: int = 3) -> dict:

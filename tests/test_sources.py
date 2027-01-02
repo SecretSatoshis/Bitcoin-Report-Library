@@ -676,7 +676,7 @@ class YahooMarketCapTests(unittest.TestCase):
         self.assertNotIn("FB_market_cap", result.columns)
         self.assertEqual(fb._tz, "America/New_York")
 
-    def test_missing_history_uses_current_cap_only_on_final_date(self):
+    def test_missing_history_never_substitutes_live_cap(self):
         failed = FakeYahooTicker(market_cap=1_234.0)
 
         with patch.object(sources.yf, "Ticker", return_value=failed), \
@@ -689,7 +689,7 @@ class YahooMarketCapTests(unittest.TestCase):
 
         self.assertTrue(pd.isna(result.loc["2020-01-01", "FAIL_market_cap"]))
         self.assertTrue(pd.isna(result.loc["2020-01-02", "FAIL_market_cap"]))
-        self.assertEqual(result.loc["2020-01-03", "FAIL_market_cap"], 1_234.0)
+        self.assertTrue(pd.isna(result.loc["2020-01-03", "FAIL_market_cap"]))
 
     def test_failed_ticker_retains_schema_without_harming_valid_ticker(self):
         dates = pd.to_datetime(["2020-01-02", "2020-01-03"])
@@ -752,9 +752,9 @@ class YahooMarketCapTests(unittest.TestCase):
             result.loc["2026-08-20", "2222.SR_market_cap"], 694.2
         )
 
-    def test_stale_trailing_shares_trigger_live_market_cap_fallback_for_aramco(self):
+    def test_stale_aramco_shares_leave_final_date_unavailable(self):
         # Historical shares exist (>220 days old) so earlier dates are populated, while the
-        # trailing window is masked to NaN: fallback must still populate requested_end in USD.
+        # trailing window is masked to NaN: a current scalar cannot safely fill the requested date.
         dates = pd.date_range("2025-01-01", "2025-12-01", freq="D")
         local_stock = FakeYahooTicker(
             history=pd.DataFrame(
@@ -781,10 +781,8 @@ class YahooMarketCapTests(unittest.TestCase):
 
         self.assertAlmostEqual(result.loc["2025-01-01", "2222.SR_market_cap"], 665.0)
         self.assertTrue(pd.isna(result.loc["2025-11-30", "2222.SR_market_cap"]))
-        self.assertAlmostEqual(
-            result.loc["2025-12-01", "2222.SR_market_cap"], 6_000_000.0 * 0.266
-        )
-        self.assertTrue(any("live scalar market cap" in str(w.message) for w in caught))
+        self.assertTrue(pd.isna(result.loc["2025-12-01", "2222.SR_market_cap"]))
+        self.assertTrue(any("no dated cap" in str(w.message) for w in caught))
 
     def test_already_split_adjusted_shares_are_not_multiplied_again(self):
         # Samsung 005930.KS 50:1 split where Yahoo already reports pre-split shares post-split.

@@ -17,10 +17,11 @@ MAX_AGE_YEARS behind the report date, fails the run.
 
 from concurrent.futures import ThreadPoolExecutor
 import io
-import time
 import warnings
 
+import numpy as np
 import pandas as pd
+from http_policy import get_with_retries as _get_with_retries
 import requests
 
 from previous_release import previous_release_files
@@ -67,7 +68,15 @@ class SourceFormatError(ValueError):
 
 def _checked(frame: pd.DataFrame, series: str) -> pd.DataFrame:
     """Integer years, each once, with positive finite values."""
-    frame = frame.dropna(subset=["value"]).astype({"year": int, "value": float})
+    try:
+        years = pd.to_numeric(frame["year"], errors="raise")
+        values = pd.to_numeric(frame["value"], errors="raise")
+    except (TypeError, ValueError) as exc:
+        raise SourceFormatError(f"{series}: invalid annual observation") from exc
+    if (years.isna().any() or not np.isfinite(years).all() or (years % 1 != 0).any()
+            or not years.between(1, 9999).all() or values.isna().any() or not np.isfinite(values).all()):
+        raise SourceFormatError(f"{series}: expected integral years and finite values")
+    frame = frame.assign(year=years.astype(int), value=values.astype(float))
     if frame.empty or frame["year"].duplicated().any() or not frame["value"].gt(0).all():
         raise SourceFormatError(f"{series}: empty, duplicated or non-positive values")
     if series.endswith("_pct") and frame["value"].gt(100).any():
@@ -75,49 +84,19 @@ def _checked(frame: pd.DataFrame, series: str) -> pd.DataFrame:
     return frame.sort_values("year")
 
 
-HTTP_RETRY_MAX_ATTEMPTS = 3
-HTTP_RETRY_INITIAL_BACKOFF_SECONDS = 1.0
-
-
-def _get_with_retries(url: str, *, params=None, timeout: float = API_TIMEOUT) -> requests.Response:
-    """GET a URL with exponential backoff on connection errors, 429s, and 5xx responses."""
-    response = None
-    for attempt in range(1, HTTP_RETRY_MAX_ATTEMPTS + 1):
-        try:
-            if params is None:
-                response = requests.get(url, timeout=timeout)
-            else:
-                response = requests.get(url, params=params, timeout=timeout)
-        except requests.RequestException:
-            if attempt >= HTTP_RETRY_MAX_ATTEMPTS:
-                raise
-            time.sleep(HTTP_RETRY_INITIAL_BACKOFF_SECONDS * (2 ** (attempt - 1)))
-            continue
-
-        transient = response.status_code == 429 or 500 <= response.status_code <= 599
-        if transient and attempt < HTTP_RETRY_MAX_ATTEMPTS:
-            time.sleep(HTTP_RETRY_INITIAL_BACKOFF_SECONDS * (2 ** (attempt - 1)))
-            continue
-        break
-
-    assert response is not None
-    response.raise_for_status()
-    return response
-
-
 def _fred_median_income() -> pd.DataFrame:
     response = _get_with_retries(FRED_MEDIAN_INCOME_URL, timeout=API_TIMEOUT)
     # FRED serves an HTML page during maintenance: an outage, not a format change.
     if response.text.lstrip().startswith("<"):
         raise requests.RequestException("FRED returned a web page instead of CSV")
-    frame = pd.read_csv(io.StringIO(response.text))
+    frame = pd.read_csv(io.StringIO(response.text), keep_default_na=False)
     if not {"observation_date", "MEHOINUSA646N"}.issubset(frame.columns):
         raise SourceFormatError("FRED median income: unexpected columns")
     dates = pd.to_datetime(frame["observation_date"], errors="coerce")
     if dates.isna().any():
         raise SourceFormatError("FRED median income: invalid observation dates")
-    values = pd.to_numeric(frame["MEHOINUSA646N"], errors="coerce")
-    return pd.DataFrame({"year": dates.dt.year, "value": values})
+    values = frame["MEHOINUSA646N"]
+    return pd.DataFrame({"year": dates.dt.year, "value": values})[~values.isin(["", "."])]
 
 
 def _world_bank(code: str) -> pd.DataFrame:
@@ -131,9 +110,12 @@ def _world_bank(code: str) -> pd.DataFrame:
         raise SourceFormatError(f"World Bank {code}: unexpected response {str(payload)[:200]}")
     if payload[0].get("pages", 1) != 1:
         raise SourceFormatError(f"World Bank {code}: response spans more than one page")
+    if any(not isinstance(row, dict) or not {"date", "value"} <= row.keys() for row in payload[1]):
+        raise SourceFormatError(f"World Bank {code}: missing year or value field")
+    observations = [row for row in payload[1] if row["value"] is not None]
     return pd.DataFrame(
-        {"year": [int(row["date"]) for row in payload[1]],
-         "value": pd.to_numeric([row["value"] for row in payload[1]], errors="coerce")}
+        {"year": [row["date"] for row in observations],
+         "value": [row["value"] for row in observations]}
     )
 
 
@@ -170,7 +152,7 @@ def get_annual_reference_data(
     today = (
         pd.Timestamp(retrieved_date).date().isoformat()
         if retrieved_date is not None
-        else (report_date + pd.Timedelta(days=1)).date().isoformat()
+        else pd.Timestamp.now(tz="UTC").date().isoformat()
     )
     previous = None
     parts = []
@@ -192,12 +174,17 @@ def get_annual_reference_data(
                     raise RuntimeError(
                         f"{series}: fetch failed ({error}) and the last release has no copy"
                     ) from error
+                if part.value.isna().any():
+                    raise SourceFormatError(f"{series}: missing observation in previous release")
+                part = _checked(part, series)
                 warnings.warn(
                     f"{series}: fetch failed ({error}); reusing the last release's rows, "
                     f"retrieved {part['retrieved_date'].iloc[0]}",
                     RuntimeWarning, stacklevel=2,
                 )
             newest = int(part["year"].max())
+            if newest > report_date.year:
+                raise SourceFormatError(f"{series}: observation {newest} is beyond the report year")
             if report_date.year - newest > MAX_AGE_YEARS:
                 raise RuntimeError(f"{series}: newest year {newest} is more than {MAX_AGE_YEARS} years old")
             parts.append(part)
@@ -206,6 +193,7 @@ def get_annual_reference_data(
                        BITCOIN_OWNERS_AS_OF.date().isoformat()))
     parts.append(_rows("world_internet_users", EARLY_INTERNET_USERS, ""))
 
-    return pd.concat(parts, ignore_index=True)[COLUMNS].sort_values(
+    combined = pd.concat(parts, ignore_index=True)
+    return combined.loc[combined.year <= report_date.year, COLUMNS].sort_values(
         ["series", "year"], kind="stable"
     ).reset_index(drop=True)

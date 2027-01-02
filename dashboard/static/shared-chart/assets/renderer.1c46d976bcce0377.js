@@ -320,6 +320,54 @@
   }
 
   // Reconstruct daily/weekly/monthly candleViews from the shared hashed candles.<hash>.json bundle.
+  // The page and its external bundle must describe the same generation.
+  function validateCandleBundle(bundle,source){
+    if(bundle?.schemaVersion!==1||bundle.reportDate!==source.reportDate){
+      throw new Error('Candle bundle has a different schema or report date');
+    }
+    for(const interval of source.candleIntervals||[]){
+      const raw=bundle[interval];
+      const keys=interval==='daily'?['ohlc']:['ohlc','periodEnd','observationDate','complete'];
+      if(!Array.isArray(raw?.x)||!raw.x.length||keys.some(k=>!Array.isArray(raw[k])||raw[k].length!==raw.x.length)){
+        throw new Error('Invalid '+interval+' candle lengths');
+      }
+      for(let i=0;i<raw.x.length;i++){
+        const time=raw.x[i],ohlc=raw.ohlc[i];
+        const observed=interval==='daily'?time:raw.observationDate[i];
+        const end=interval==='daily'?time:raw.periodEnd[i];
+        if(![time,observed,end].every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))||
+           (i>0&&time<=raw.x[i-1])||observed<time||observed>end||observed>bundle.reportDate||
+           (i===raw.x.length-1&&observed!==bundle.reportDate)||
+           (interval!=='daily'&&raw.complete[i]!== (observed===end))||
+           !Array.isArray(ohlc)||ohlc.length!==4||!ohlc.every(v=>Number.isFinite(v)&&v>0)||
+           ohlc[1]!==Math.max(...ohlc)||ohlc[2]!==Math.min(...ohlc)){
+          throw new Error('Invalid '+interval+' candle at '+time);
+        }
+      }
+    }
+  }
+
+  function candleLoader(source){
+    let pending;
+    return async function ensureCandleViews(){
+      if(source.candleViews)return source.candleViews;
+      if(!source.candlesUrl)return null;
+      if(!pending){
+        const controller=new AbortController();
+        const deadline=setTimeout(()=>controller.abort(),15000);
+        pending=fetch(source.candlesUrl,{signal:controller.signal}).then(response=>{
+          if(!response.ok)throw new Error('Unable to load candle data ('+response.status+')');
+          return response.json();
+        }).then(bundle=>{
+          validateCandleBundle(bundle,source);
+          source.candleViews=buildCandleViewsFromBundle(bundle,source);
+          return source.candleViews;
+        }).finally(()=>{clearTimeout(deadline);pending=null;});
+      }
+      return pending;
+    };
+  }
+
   function buildCandleViewsFromBundle(bundle,source){
     const startDate=source.x[0],endDate=source.x.at(-1);
     const dateIndex=new Map(source.x.map((d,i)=>[d,i]));
@@ -557,8 +605,18 @@
       visibility(id,visible){for(const e of entries)if(e.definition.id===id)for(const {api} of e.parts)api.applyOptions({visible});for(const overlay of bands)overlay.requestUpdate?.();for(const stack of stacks)stack.refresh();if(payload.alignZero)for(const entry of entries)for(const part of entry.parts)part.api.applyOptions({});alignScales();},
       destroy(){alignmentObserver?.disconnect();cancelAnimationFrame(alignmentFrame);for(const chart of charts)chart.remove();host.replaceChildren();}};
   }
+  // A view has an immutable calendar. Share an index across all cursor lookups.
+  const calendarIndexes=new WeakMap();
+  function timeIndex(payload,time){
+    let index=calendarIndexes.get(payload.x);
+    if(!index){
+      index=new Map(payload.x.map((d,i)=>[d,i]));
+      calendarIndexes.set(payload.x,index);
+    }
+    return index.get(time)??-1;
+  }
   function valueAt(series,time,payload){
-    const index=payload.x.indexOf(time)-series.start;
+    const index=timeIndex(payload,time)-series.start;
     return index>=0&&index<series.values.length?series.values[index]:null;
   }
   function orderedSeries(payload,time=payload.readingPoint){
@@ -575,6 +633,38 @@
     // Sort inside each panel so prices are not ranked against multiples or counts.
     return payload.panels?payload.panels.flatMap(panel=>payload.series.filter(s=>s.axis===panel.axis).sort(compare)):[...payload.series].sort(compare);
   }
+  function csvCell(value){
+    const text=value===null||value===undefined?'':String(value);
+    return /[",\n\r]/.test(text)?`"${text.replace(/"/g,'""')}"`:text;
+  }
+
+  function chartCsv(payload,visible){
+    const active=orderedSeries(payload).filter(s=>visible.has(s.id));
+    const header=[payload.axisKind==='days'?(payload.xAxisLabel||'day'):'date',...active.map(s=>s.name)];
+    // Candle CSV v2. The chart positions bars by period start but values are observed later.
+    if(payload.candles)header.push('period_start','period_end','observation_date','complete','open','high','low','close');
+    if(payload.periodStarts)header.push('period_start');
+    if(payload.observationStatus)header.push('observation_status');
+    const qualified=active.filter(s=>s.observationStatus);
+    for(const s of qualified)header.push(s.id+'_status');
+    const lines=[header.map(csvCell).join(',')];
+    for(let i=0;i<payload.x.length;i++){
+      const bar=payload.candles?.[i];
+      if(payload.candles&&!bar)continue; // Dashboard projection calendar
+      const row=[bar?.observationDate??payload.x[i]];
+      for(const s of active){
+        const v=s.values[i-s.start];
+        row.push(Number.isFinite(v)?v:'');
+      }
+      if(bar)row.push(bar.time,bar.periodEnd,bar.observationDate,bar.complete,bar.open,bar.high,bar.low,bar.close);
+      if(payload.periodStarts)row.push(payload.periodStarts[i]);
+      if(payload.observationStatus)row.push(payload.observationStatus[i]);
+      for(const s of qualified)row.push(s.observationStatus[i-s.start]);
+      lines.push(row.map(csvCell).join(','));
+    }
+    return lines.join('\n')+'\n';
+  }
+
   let resolveReady,rejectReady;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
   window.SecretSatoshisChart={ready};
@@ -655,21 +745,12 @@
       reportHeight();
     });
 
-    // Lazy loader for shared externalized candles.<hash>.json asset.
-    let candlesPromise=null;
-    async function ensureCandleViews(){
-      if(source.candleViews)return source.candleViews;
-      if(!source.candlesUrl)return null;
-      if(!candlesPromise){
-        candlesPromise=fetch(source.candlesUrl).then(response=>{
-          if(!response.ok)throw new Error(`Unable to load candle data (${response.status})`);
-          return response.json();
-        }).then(bundle=>{
-          source.candleViews=buildCandleViewsFromBundle(bundle,source);
-          return source.candleViews;
-        });
-      }
-      return candlesPromise;
+    const ensureCandleViews=candleLoader(source);
+    let presentationRequest=0;
+    function showCandleError(error){
+      $('bitcoin-style').value=state.presentation;
+      $('candle-interval').value=state.interval;
+      $('status').textContent='Candles unavailable: '+error.message+'. Retry using the Bitcoin display control.';
     }
 
     // A fade at the bottom of the series list while more rows sit below the fold.
@@ -691,9 +772,10 @@
     function readingAt(time){
       reading=time===null?payload.readingPoint:time;
       $('reading-date').textContent=xLabel(reading,payload);
-      $('reading-mode').textContent=time===null?(payload.family==='seasonal'?'REPORT DAY':numeric?'CURRENT CYCLE DAY':payload.dataDate?'LATEST DATA':'REPORT DATE'):(numeric?'CURSOR DAY':'CURSOR DATE');
+      if(payload.etfUnavailable)$('reading-date').textContent='Unavailable';
+      $('reading-mode').textContent=payload.etfUnavailable?'ETF DATA':time===null?(payload.family==='seasonal'?'REPORT DAY':numeric?'CURRENT CYCLE DAY':payload.dataDate?'LATEST DATA':'REPORT DATE'):(numeric?'CURSOR DAY':'CURSOR DATE');
       if(payload.observationStatus){
-        const i=payload.x.indexOf(reading),start=payload.periodStarts?.[i],status=payload.observationStatus[i];
+        const i=timeIndex(payload,reading),start=payload.periodStarts?.[i],status=payload.observationStatus[i];
         if(start&&start!==reading)$('reading-date').textContent=`${start} – ${reading}`;
         if(status&&status!=='complete')$('reading-mode').textContent=status.toUpperCase();
       }
@@ -707,7 +789,7 @@
         for(const s of sorted)(legendGroups.get(s.axis)||$('legend')).append(legendRows.get(s.id));
         legendOrder=order;
       }
-      const candle=payload.candles?.find(c=>c.time===reading),panel=$('candle-reading');
+      const candle=payload.candles?.[timeIndex(payload,reading)],panel=$('candle-reading');
       // Keep the candle readout's space over calendar gaps. Hiding its box changes
       // legend capacity and can resize the plot underneath a stationary pointer.
       panel.hidden=!payload.candles;panel.style.visibility=candle?'':'hidden';
@@ -789,12 +871,16 @@
     }
     async function setPresentation(kind,interval=state.interval,{skipRebuild=false}={}){
       if(!['line','candles'].includes(kind))throw new Error('Candle presentation unavailable');
+      const request=++presentationRequest;
       if(kind==='candles'){
-        await ensureCandleViews();
+        try{await ensureCandleViews();}
+        catch(error){if(request===presentationRequest)throw error;return;}
+        if(request!==presentationRequest)return;
         if(!source.candleViews?.[interval])throw new Error('Candle presentation unavailable');
       }
       const range=state.requestedRange||view?.range();
       if(range)state.requestedRange=range;
+      if($('status').textContent.startsWith('Candles unavailable:'))$('status').textContent='';
       state.presentation=kind;state.interval=interval;
       payload=kind==='line'?(source.flowIntervals?flowPayload(state.flowInterval):source):{...source,...source.candleViews[interval]};
       if(kind==='candles'&&interval==='daily'){
@@ -809,8 +895,8 @@
     const availableCandleIntervals=source.candleViews?Object.keys(source.candleViews):(source.candleIntervals||[]);
     $('bitcoin-controls').hidden=!availableCandleIntervals.length;
     for(const option of $('candle-interval').options)option.disabled=!availableCandleIntervals.includes(option.value);
-    $('bitcoin-style').onchange=()=>setPresentation($('bitcoin-style').value).catch(e=>{$('status').textContent=`Candles unavailable: ${e.message}`;});
-    $('candle-interval').onchange=()=>setPresentation('candles',$('candle-interval').value).catch(e=>{$('status').textContent=`Candles unavailable: ${e.message}`;});
+    $('bitcoin-style').onchange=()=>setPresentation($('bitcoin-style').value).catch(showCandleError);
+    $('candle-interval').onchange=()=>setPresentation('candles',$('candle-interval').value).catch(showCandleError);
     function setVisible(s,visible){
       s=payload.series.find(item=>item.id===s.id)||s;
       if(visible)state.visible.add(s.id);else state.visible.delete(s.id);
@@ -903,35 +989,22 @@
     const clearPreset=()=>{state.activePreset=null;state.requestedRange=null;$('ranges').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));};
     $('chart').addEventListener('wheel',clearPreset,{passive:true});$('chart').addEventListener('pointerdown',clearPreset);
 
-    function csvCell(value){
-      const text=value===null||value===undefined?'':String(value);
-      return /[",\n\r]/.test(text)?`"${text.replace(/"/g,'""')}"`:text;
-    }
     function exportCsv(){
-      const activeSeries=orderedSeries(payload).filter(s=>state.visible.has(s.id));
-      const header=[numeric?(payload.xAxisLabel||'day'):'date',...activeSeries.map(s=>s.name)];
-      if(payload.periodStarts)header.push('period_start');
-      if(payload.observationStatus)header.push('observation_status');
-      const lines=[header.map(csvCell).join(',')];
-      for(let i=0;i<payload.x.length;i++){
-        const row=[payload.x[i]];
-        for(const s of activeSeries){
-          const local=i-s.start;
-          const v=local>=0&&local<s.values.length?s.values[local]:null;
-          row.push(Number.isFinite(v)?v:'');
-        }
-        if(payload.periodStarts)row.push(payload.periodStarts[i]);
-        if(payload.observationStatus)row.push(payload.observationStatus[i]);
-        lines.push(row.map(csvCell).join(','));
-      }
-      const blob=new Blob([lines.join('\n')+'\n'],{type:'text/csv;charset=utf-8'});
+      if(payload.etfUnavailable)throw new Error('No ETF data available for download');
+      const blob=new Blob([chartCsv(payload,state.visible)],{type:'text/csv;charset=utf-8'});
       const url=URL.createObjectURL(blob);
       const a=document.createElement('a');
-      a.href=url;a.download=`${payload.id}_${payload.dataDate||payload.reportDate}.csv`;a.click();
+      const frequency=payload.candles?state.interval:payload.flowInterval;
+      a.href=url;
+      a.download=[payload.id,frequency,payload.dataDate||payload.reportDate].filter(Boolean).join('_')+'.csv';
+      a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
       $('status').textContent='CSV exported.';
     }
-    if($('export-csv'))$('export-csv').onclick=exportCsv;
+    if($('export-csv')){
+      $('export-csv').disabled=Boolean(payload.etfUnavailable);
+      $('export-csv').onclick=exportCsv;
+    }
 
     function buildShareUrl(){
       const url=new URL(location.href);
@@ -945,7 +1018,7 @@
       for(const [id,axis] of Object.entries(source.axes)){
         if(state.modes[id]&&state.modes[id]!==axis.mode)url.searchParams.set('scale_'+id,state.modes[id]);
       }
-      if(payload.events.length&&state.events!==defaultEvents)url.searchParams.set('events',state.events?'1':'0');
+      if(payload.events.length)url.searchParams.set('events',state.events?'1':'0');
       if((source.referenceLines||[]).some(l=>['support','resistance'].includes(l.type))&&!state.supportResistance)url.searchParams.set('sr','0');
       const hidden=payload.series.filter(s=>!state.visible.has(s.id)).map(s=>s.id).sort();
       const defaultHiddenSorted=[...defaultHidden].filter(id=>payload.series.some(s=>s.id===id)).sort();
@@ -958,7 +1031,15 @@
         await navigator.clipboard.writeText(shareUrl);
       }catch{
         const input=document.createElement('textarea');input.value=shareUrl;input.style.cssText='position:fixed;opacity:0';
-        document.body.append(input);input.select();document.execCommand('copy');input.remove();
+        document.body.append(input);input.select();
+        let copied=false;
+        try{copied=document.execCommand('copy');}catch{/* Offer manual copy below. */}
+        input.remove();
+        if(!copied){
+          const link=document.createElement('input');
+          link.readOnly=true;link.value=shareUrl;link.setAttribute('aria-label','Chart link');
+          $('status').replaceChildren('Copy this link: ',link);link.select();return;
+        }
       }
       $('status').textContent='Link copied to clipboard.';
     }
@@ -982,7 +1063,7 @@
         ctx.fillStyle=THEME.accent;ctx.fillRect(64,51,10,20);text('SECRET SATOSHIS',94,70,22,THEME.text,'JetBrains Mono',600);text(payload.category.toUpperCase(),1790,70,16,THEME.dim);rule(103);
         text(payload.title,64,178,50,THEME.text,'Syne',700,2240);
         text(`${xLabel(rangeStart(range),payload)} — ${xLabel(rangeEnd(range),payload)}${payload.candles?'  /  '+state.interval.toUpperCase()+' CANDLES':''}${payload.flowInterval?'  /  '+payload.flowInterval.toUpperCase()+' FLOWS':''}  /  ${Object.entries(state.modes).map(([k,v])=>`${payload.panels?.find(p=>p.axis===k)?.control_label||k}: ${v}`).join(' · ')}`,64,223,18,THEME.dim);
-        text(`Data through ${payload.dataDate||payload.reportDate}`,1870,223,18,THEME.dim);
+        text(payload.etfUnavailable?'ETF data unavailable':`Data through ${payload.dataDate||payload.reportDate}`,1870,223,18,THEME.dim);
         if(scenarios.length){
           const width=2272/scenarios.length;
           scenarios.forEach((scenario,i)=>{const x=64+i*width;
@@ -1005,7 +1086,7 @@
         }
         const latest=payload.observationStatus?.at(-1),start=payload.periodStarts?.at(-1);
         const period=start&&start!==payload.readingPoint?`${start} – ${payload.readingPoint}`:'AT LATEST DATA';
-        text(numeric?`AT DAY ${payload.readingPoint}`:payload.dataDate?period+(latest?' · '+latest.toUpperCase():''):'AT REPORT DATE',1800,plotTop,15,THEME.dim);
+        text(payload.etfUnavailable?'NO ETF OBSERVATIONS':numeric?`AT DAY ${payload.readingPoint}`:payload.dataDate?period+(latest?' · '+latest.toUpperCase():''):'AT REPORT DATE',1800,plotTop,15,THEME.dim);
         const selected=orderedSeries(payload).filter(s=>state.visible.has(s.id));
         function legendEntry(s,y,dense){
           ctx.fillStyle=s.color;ctx.fillRect(1800,y-7,18,3);
@@ -1069,7 +1150,12 @@
     const urlStyle=params.get('style'),urlInterval=params.get('interval');
     if(urlStyle==='candles'||(!urlStyle&&source.defaultPresentation==='candles')){
       const targetInterval=urlInterval&&availableCandleIntervals.includes(urlInterval)?urlInterval:(source.defaultInterval||'daily');
-      await setPresentation('candles',targetInterval);
+      try{await setPresentation('candles',targetInterval);}
+      catch(error){
+        if(document.body.classList.contains('capture'))throw error;
+        await setPresentation('line');
+        showCandleError(error);
+      }
     }else if(urlStyle==='line'&&source.defaultPresentation==='candles'){
       await setPresentation('line');
     }

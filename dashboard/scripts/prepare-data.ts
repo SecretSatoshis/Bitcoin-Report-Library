@@ -68,6 +68,10 @@ export function prepareData(
       "utf8",
     ),
   );
+  for (const file of ["chart-colors.json", "chart-events.json"]) {
+    if (hash(readFileSync(resolve(root, "components", file))) !== sourceManifest.components?.[file])
+      throw new Error(`Shared chart component mismatch: ${file}`);
+  }
   for (const [asset, expected] of Object.entries(
     sourceManifest.vendored_hashes,
   ) as [string, string][])
@@ -95,12 +99,13 @@ export function prepareData(
   const { charts, ...display } = data;
   const chartFiles = charts.map((chart) => ({
     path: `charts/${chart.id}.json`,
-    text: JSON.stringify(chart),
+    text: JSON.stringify({ ...chart, revision: release.revision }),
   }));
   const manifest = {
     schema_version: 1,
     report_date: data.reportDate,
     release_generated_at: release.generated_at,
+    source_revision: release.revision,
     inputs: Object.fromEntries(
       releaseInputFiles(release).map((name) => [name, release.files[name]]),
     ),

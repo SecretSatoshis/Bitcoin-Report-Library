@@ -267,13 +267,15 @@ const rankPeriodDescriptions: Record<RelativeRankPeriod, string> = {
   "365d": "over the past 365 days",
 };
 export function rankChip(asset: string, period: RelativeRankPeriod, comparison?: RelativeRankChange): string {
-  const change = comparison?.change ?? null;
+  const change = comparison?.comparableChange ?? comparison?.change ?? null;
   const direction = change === null ? "unavailable" : change > 0 ? "positive" : change < 0 ? "negative" : "flat";
   const text = change === null ? "N/A" : change === 0 ? "—" : `${change > 0 ? "↑" : "↓"} ${Math.abs(change)}`;
   let description = `Rank history is unavailable for this ${rankPeriodLabels[period]} comparison.`;
   if (comparison) {
-    const dates = `${comparison.baselineDate} → ${comparison.currentDate} (UTC closes)`;
-    description = comparison.status === "available"
+    const dates = `${comparison.baselineDate} → ${comparison.currentDate} (UTC report dates)`;
+    description = comparison.comparableChange !== undefined && comparison.comparableChange !== comparison.change
+      ? `Coverage changed. Among assets present on both dates: ${change === 0 ? "unchanged" : change! > 0 ? "up " + change : "down " + Math.abs(change!)}. Absolute ranks #${comparison.previousRank} → #${comparison.currentRank}. ${dates}.`
+      : comparison.status === "available"
       ? `${change === 0 ? `Unchanged at #${comparison.currentRank}` : `Moved from #${comparison.previousRank} to #${comparison.currentRank}`} ${rankPeriodDescriptions[period]}. ${dates}.`
       : `${comparison.status === "missing_current" ? "Current market cap is unavailable"
         : comparison.status === "missing_baseline" ? "Market cap is unavailable at the period's baseline"
@@ -281,16 +283,40 @@ export function rankChip(asset: string, period: RelativeRankPeriod, comparison?:
   }
   return `<button type="button" class="rank-chip delta ${direction}" data-rank-period="${period}" data-rank-description="${escape(description)}" aria-label="${escape(relativeAssetLabel(asset) + ': ' + description)}" ${period === defaultRankPeriod ? "" : "hidden"}>${text}</button>`;
 }
+function rankControls(reportDate: string): string {
+  const baselines = relativeRankBaselines(reportDate);
+  const labels = rankTogglePeriods.map((period) =>
+    `<span data-rank-comparison="${period}" ${period === defaultRankPeriod ? "" : "hidden"}>${rankPeriodLabels[period]} position change · ${baselines[period]} → ${reportDate}</span>`
+  ).join("");
+  const buttons = rankTogglePeriods.map((period) => {
+    const selected = period === defaultRankPeriod;
+    return `<button type="button" data-rank-toggle="${period}" aria-pressed="${selected}" aria-controls="relative-value-table" tabindex="${selected ? 0 : -1}" aria-label="${rankPeriodLabels[period]}: ${rankPeriodDescriptions[period]}">${rankPeriodLabels[period]}</button>`;
+  }).join("");
+  return `<div class="relative-tools"><p class="relative-comparison" aria-live="polite" aria-atomic="true">${labels}</p><div class="relative-periods" role="group" aria-label="Position change timeframe">${buttons}</div></div>`;
+}
+
+function relativeRow(r: DashboardData["relative"][number], changes: DashboardData["relativeRankChanges"], widest: number) {
+  const chips = rankTogglePeriods.map((period) => rankChip(r.Asset, period, changes?.[period][r.Asset])).join("");
+  const label = r.Asset === "Bitcoin" ? '<span class="accent">Bitcoin</span>' : escape(relativeAssetLabel(r.Asset));
+  const share = r.btcShare
+    ? `<span class="share"><span class="share-bar" style="width:${((num(r.btcShare) ?? 0) / widest) * 100}%"></span><span class="share-value">${format(r.btcShare, "percent", 1)}</span></span>`
+    : "—";
+  const cells = [
+    format(r["Market Cap (USD)"], "trillion", 2),
+    format(r["BTC Price at Market Cap"], "usd"),
+    delta(r["Move Needed (%)"], 0),
+    share,
+  ].map((html) => `<td>${html}</td>`).join("");
+  return `<tr><td class="rank-change">${chips}</td><th scope="row" class="relative-asset">${label}</th>${cells}</tr>`;
+}
+
 function relativeTable(d: DashboardData): string {
   const shares = d.relative.map((r) => num(r.btcShare)).filter((n): n is number => n !== null);
   const widest = Math.max(100, ...shares);
-  const baselines = relativeRankBaselines(d.reportDate);
   const headings = ["Position change", "Asset", "Market Cap (USD)", "Hypothetical BTC Price (USD)", "Change from Current BTC Price (%)", "BTC / Asset Market Cap (%)"];
-  const controls = `<div class="relative-tools"><p class="relative-comparison" aria-live="polite" aria-atomic="true">${rankTogglePeriods.map((period) => `<span data-rank-comparison="${period}" ${period === defaultRankPeriod ? "" : "hidden"}>${rankPeriodLabels[period]} position change · ${baselines[period]} → ${d.reportDate}</span>`).join("")}</p><div class="relative-periods" role="group" aria-label="Position change timeframe">${rankTogglePeriods.map((period) => `<button type="button" data-rank-toggle="${period}" aria-pressed="${period === defaultRankPeriod}" aria-controls="relative-value-table" tabindex="${period === defaultRankPeriod ? 0 : -1}" aria-label="${rankPeriodLabels[period]}: ${rankPeriodDescriptions[period]}">${rankPeriodLabels[period]}</button>`).join("")}</div></div>`;
-  const rows = d.relative.map((r) => `<tr><td class="rank-change">${rankTogglePeriods.map((period) => rankChip(r.Asset, period, d.relativeRankChanges?.[period][r.Asset])).join("")}</td><th scope="row" class="relative-asset">${r.Asset === "Bitcoin" ? '<span class="accent">Bitcoin</span>' : escape(relativeAssetLabel(r.Asset))}</th><td>${format(r["Market Cap (USD)"], "trillion", 2)}</td><td>${format(r["BTC Price at Market Cap"], "usd")}</td><td>${delta(r["Move Needed (%)"], 0)}</td><td>${r.btcShare
-    ? `<span class="share"><span class="share-bar" style="width:${((num(r.btcShare) ?? 0) / widest) * 100}%"></span><span class="share-value">${format(r.btcShare, "percent", 1)}</span></span>`
-    : "—"}</td></tr>`).join("");
-  return `${controls}<div class="table-scroll" role="region" aria-label="Relative valuation" tabindex="0"><table class="relative" id="relative-value-table" aria-describedby="relative-rank-methodology"><thead><tr>${headings.map((h) => `<th scope="col">${escape(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div id="relative-rank-tooltip" class="rank-tooltip" role="tooltip" hidden></div><p id="relative-rank-methodology" class="relative-methodology">Ranks cover the assets listed here; new entrants can shift other positions. M0 amounts are fixed reference values. Historical metal values use estimated supply. Comparisons use completed UTC-day data.${d.relativeRankChanges ? "" : " Rank history is unavailable for this release."}</p>`;
+  const controls = rankControls(d.reportDate);
+  const rows = d.relative.map((r) => relativeRow(r, d.relativeRankChanges, widest)).join("");
+  return `${controls}<div class="table-scroll" role="region" aria-label="Relative valuation" tabindex="0"><table class="relative" id="relative-value-table" aria-describedby="relative-rank-methodology"><thead><tr>${headings.map((h) => `<th scope="col">${escape(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div id="relative-rank-tooltip" class="rank-tooltip" role="tooltip" hidden></div><p id="relative-rank-methodology" class="relative-methodology">Arrows compare only assets with valid caps on both dates. Hover or focus for absolute ranks and changes in coverage. M0 amounts are fixed reference values. Historical metal values use estimated supply. Stock caps use dated closes with a bounded holiday carry. Unavailable prices remain blank.${d.relativeRankChanges ? "" : " Rank history is unavailable for this release."}</p>`;
 }
 function formatSignedFlowUsd(value: number | null): string {
   if (value === null) return "Unavailable";
@@ -314,6 +340,27 @@ function flowChip(value: number | null, text: string): string {
   const cls = normalized > 0 ? "positive" : normalized < 0 ? "negative" : "flat";
   return `<span class="delta ${cls}">${escape(text)}</span>`;
 }
+const holdingSources = new Map([
+    ["exact", "Issuer / filing"], ["issuer history", "Issuer history"],
+    ["exact + daily flows", "Issuer"], ["exact + unknown flow", "Issuer"],
+    ["provisional", "Provisional"], ["daily flows", "Estimated"],
+    ["interpolated", "Interpolated"], ["rebuilt", "Rebuilt"],
+    ["carried forward", "Carried forward"],
+    ["estimated from issuer flows", "Issuer flow estimate"],
+  ]);
+function etfRows(etf: EtfSummary): string[][] {
+  return etf.funds.map((f) => [
+    `<span class="etf-ticker">${escape(f.fund === "ARKB" && etf.asOf >= "2026-12-15" ? "TBIT" : f.fund)}</span>`,
+    format(f.btcHeld, "number", 0),
+    format(f.netAssetsUsd, "billion", 2),
+    f.marketSharePct !== null ? `${f.marketSharePct.toFixed(1)}%` : "—",
+    flowChip(f.flowBtc, formatSignedBtc(f.flowBtc).replace(" BTC", "")),
+    flowChip(f.flowUsd, formatSignedFlowUsd(f.flowUsd)),
+    flowChip(f.flow7dUsd, formatSignedFlowUsd(f.flow7dUsd)),
+    escape(holdingSources.get(f.btcSource) ?? "Unknown"),
+    f.flow7dUsd === null ? "Incomplete" : escape(f.flowSource7d),
+  ]);
+}
 function etfSection(etf: EtfSummary): string {
   const flowCls = (v: number | null) =>
     v === null ? "muted" : v > 0 ? "positive" : v < 0 ? "negative" : "muted";
@@ -336,13 +383,13 @@ function etfSection(etf: EtfSummary): string {
     {
       label: "Latest Daily Net Flow",
       value: formatSignedFlowUsd(etf.latestFlowUsd),
-      sub: formatSignedBtc(etf.latestFlowBtc),
+      sub: `${formatSignedBtc(etf.latestFlowBtc)} · ${etf.quality1d}`,
       cls: flowCls(etf.latestFlowUsd),
     },
     {
       label: "7D / 30D Net Flows",
       value: formatSignedFlowUsd(etf.flow7dUsd),
-      sub: `7D flow · 30D: ${formatSignedFlowUsd(etf.flow30dUsd)}`,
+      sub: `7D ${etf.quality7d} · 30D ${formatSignedFlowUsd(etf.flow30dUsd)} (${etf.quality30d})`,
       cls: flowCls(etf.flow7dUsd),
     },
   ]
@@ -351,33 +398,16 @@ function etfSection(etf: EtfSummary): string {
         `<article class="etf-card"><div class="metric-label">${escape(c.label)}</div><strong class="etf-value ${c.cls}">${escape(c.value)}</strong><p class="metric-comparison muted">${escape(c.sub)}</p></article>`,
     )
     .join("");
-  const holdingSources = new Map([
-    ["exact", "Issuer / filing"], ["issuer history", "Issuer history"],
-    ["exact + daily flows", "Issuer"], ["exact + unknown flow", "Issuer"],
-    ["provisional", "Provisional"], ["daily flows", "Estimated"],
-    ["interpolated", "Interpolated"], ["rebuilt", "Rebuilt"],
-    ["carried forward", "Carried forward"],
-  ]);
-  const rows = etf.funds.map((f) => [
-    `<span class="etf-ticker">${escape(f.fund === "ARKB" && etf.asOf >= "2026-12-15" ? "TBIT" : f.fund)}</span>`,
-    format(f.btcHeld, "number", 0),
-    format(f.netAssetsUsd, "billion", 2),
-    f.marketSharePct !== null ? `${f.marketSharePct.toFixed(1)}%` : "—",
-    flowChip(f.flowBtc, formatSignedBtc(f.flowBtc).replace(" BTC", "")),
-    flowChip(f.flowUsd, formatSignedFlowUsd(f.flowUsd)),
-    flowChip(f.flow7dUsd, formatSignedFlowUsd(f.flow7dUsd)),
-    escape(holdingSources.get(f.btcSource) ?? "Unknown"),
-    f.flow7dUsd === null ? "Incomplete" : f.usesDailyFeed7d ? "Includes TFTC" : "Calculated",
-  ]);
+  const rows = etfRows(etf);
   return `<section id="etf-flows" class="dashboard-section">${sectionHeading(
     "Spot Bitcoin ETF Flows",
-    `US spot Bitcoin ETF holdings, assets under management, and net creations/redemptions through ${escape(etf.asOfLabel)}.`,
+    `US spot Bitcoin ETF holdings, assets under management, and net creations/redemptions through ${escape(etf.asOfLabel)}.${etf.delayed ? ` Delayed. Expected session ${escape(etf.expectedSession!)}.` : ""}`,
   )}<div class="etf-grid">${cards}</div><h3 id="etf-fund-breakdown">Holdings &amp; Flows by Fund</h3>${table(
     ["Fund", "BTC Held", "AUM (USD)", "Share", "Daily Flow (BTC)", "Daily Flow (USD)", "7D Flow (USD)", "Holdings source", "7D flow source"],
     rows,
     "US spot Bitcoin ETF holdings and flows",
     "etf-table",
-  )}<p class="methodology">Calculated flows use changes in shares or holdings. Estimated and provisional holdings use daily flows from <a href="https://www.tftc.io/bitcoin-etf-flows/">TFTC — tftc.io/bitcoin-etf-flows</a> via SoSoValue (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). “Includes TFTC” means at least one day used that feed, even if the issuer has since confirmed holdings. <a href="https://github.com/SecretSatoshis/Bitcoin-Report-Library/blob/main/csv/etf_health.json">Check issuer freshness</a>${etf.entryPrice !== null ? ` · Flow-weighted entry price: ${format(etf.entryPrice, "usd")}` : ""}.</p><div class="section-cta"><a href="https://charts.secretsatoshis.com/">Explore full ETF holdings &amp; flow charts →</a><a href="https://agent21.secretsatoshis.com/">Ask Agent 21 about today’s ETF flows →</a></div></section>`;
+  )}<p class="methodology">Flows use shares, holding changes or issuer estimates as identified above. Provisional observations may use <a href="https://www.tftc.io/bitcoin-etf-flows/">TFTC — tftc.io/bitcoin-etf-flows</a> via SoSoValue (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). “Includes TFTC” means at least one day used that feed, even if the issuer has since confirmed holdings. <a href="https://github.com/SecretSatoshis/Bitcoin-Report-Library/blob/main/csv/etf_health.json">Check issuer freshness</a>${etf.entryPrice !== null ? ` · Flow-weighted entry price: ${format(etf.entryPrice, "usd")}` : ""}.</p><div class="section-cta"><a href="https://charts.secretsatoshis.com/">Explore full ETF holdings &amp; flow charts →</a><a href="https://agent21.secretsatoshis.com/">Ask Agent 21 about today’s ETF flows →</a></div></section>`;
 }
 export function renderDashboard(d: DashboardData): string {
   const cases = d.cases
@@ -417,7 +447,7 @@ export function renderDashboard(d: DashboardData): string {
 <script defer src="/analytics.js?v=1"></script>
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="../src/styles.css"><script type="module" src="../src/main.ts"></script></head><body>
 <a class="skip-link" href="#bitcoin-snapshot">Skip to dashboard</a><header class="site-nav"><a href="https://secretsatoshis.com/" class="brand"><span class="accent">//</span> SECRET SATOSHIS</a><button id="nav-toggle" type="button" aria-label="Open menu" aria-controls="site-links" aria-expanded="false">≡</button><nav id="site-links" aria-label="Primary navigation">${NAV_LINKS.map(([url, label]) => `<a href="${url}" ${label === "Dashboard" ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav></header>
-<section class="hero" data-dashboard-date="${d.reportDate}" data-dashboard-date-label="${escape(d.dateLabel)}" aria-labelledby="dashboard-title"><div class="hero-grid"><div><h1 id="dashboard-title">Bitcoin Market Dashboard<span class="accent">.</span></h1><p class="hero-description">Track Bitcoin’s market performance, on-chain conditions, valuation, and network activity, updated daily.</p><p class="hero-source">Explore the data and models behind the dashboard. <a href="https://secretsatoshis.github.io/Bitcoin-Report-Library/">View the source data.</a></p></div><dl class="release-status" aria-label="Dashboard status"><div><dt>Latest data</dt><dd>${d.dateLabel}</dd></div><div><dt>Refresh cadence</dt><dd>Daily</dd></div></dl></div></section>
+<section class="hero" data-dashboard-date="${d.reportDate}" data-revision="${escape(d.revision ?? "")}" data-dashboard-date-label="${escape(d.dateLabel)}" aria-labelledby="dashboard-title"><div class="hero-grid"><div><h1 id="dashboard-title">Bitcoin Market Dashboard<span class="accent">.</span></h1><p class="hero-description">Track Bitcoin’s market performance, on-chain conditions, valuation, and network activity, updated daily.</p><p class="hero-source">Explore the data and models behind the dashboard. <a href="https://secretsatoshis.github.io/Bitcoin-Report-Library/">View the source data.</a></p></div><dl class="release-status" aria-label="Dashboard status"><div><dt>Latest data</dt><dd>${d.dateLabel}</dd></div><div><dt>Refresh cadence</dt><dd>Daily</dd></div></dl></div></section>
 <div id="staleness-banner" class="staleness-banner" role="status" hidden><div class="staleness-inner"><span class="staleness-dot" aria-hidden="true"></span><span id="staleness-text"></span></div></div>
 <nav class="section-nav" aria-label="Dashboard sections"><div>${sectionLinks.map(([id, label]) => `<a href="#${id}">${label}</a>`).join("")}</div></nav>
 <main>

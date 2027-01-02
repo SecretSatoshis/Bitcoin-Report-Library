@@ -225,6 +225,11 @@ fees, trust transfers and reconciliation adjustments. Neither change alone prove
   The collector can reuse a verified prior release on failure. Check `status` and
   `data_through` before treating a file as fresh.
 
+Only a complete set of verified ETF recovery files can be promoted. A stale reuse must
+carry the explicit `reused` status and matching cutoff. Both full and late runs compare
+dated observations and filing cache keys to the previous release before replacing it.
+The manifest lists recent exchange sessions for independent freshness checks.
+
 ### Collecting late ETF disclosures
 
 All times below are UTC. The report covers the previous UTC date.
@@ -359,3 +364,21 @@ Library to rebuild.
 [GPL-3.0](LICENSE). The data comes from third-party sources and keeps their terms. The
 bundled chart renderer and fonts in `dashboard/static/shared-chart/assets/` keep their own
 licenses.
+
+
+### Release identity and data corrections
+
+The calendar `release_id` is unchanged. Use `revision` to identify the published data,
+including same-day ETF corrections. It hashes the schema version, report date, sorted
+filename and digest pairs, and model parameters. The separate `generated_at` timestamp
+distinguishes rebuilds with identical content. Older manifests can omit the revision.
+The publisher checks the tested Git base before pushing, then verifies that Pages and
+the chart build serve this generation, including the HTML hash of the cumulative ETF chart.
+
+New cycle-low exports carry the original close in `observation_date`. Each next observed
+low starts a new cycle. This removes duplicate closes in January 2015 and December 2018
+and includes November 20, 2022. Relative valuations now show stock coverage and the last
+observed close date. Missing stock history leaves the corresponding values blank.
+Dashboard rank arrows compare the same assets on both dates. The absolute rank uses all
+assets with current data. Miner models include input date and age. The manifest includes
+paired return counts for correlation windows, with zero when history is ineligible.

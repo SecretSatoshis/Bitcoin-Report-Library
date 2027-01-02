@@ -80,6 +80,10 @@ def create_onchain_price_models(report_data, report_date):
     models = report_data.loc[:report_date, list(ONCHAIN_PRICE_MODEL_COLUMNS)].dropna(
         subset=["price_close"]
     )
+    if "cm_efficiency_source_date" in report_data:
+        dates = pd.to_datetime(report_data.loc[models.index, "cm_efficiency_source_date"], errors="coerce")
+        models["Miner Efficiency Observed"] = dates.dt.strftime("%Y-%m-%d")
+        models["Miner Efficiency Age Days"] = (models.index.to_series() - dates).dt.days.astype("Int64")
     models["3x Realized Price"] = models["realized_price"] * 3
     models = models.rename(columns=ONCHAIN_PRICE_MODEL_COLUMNS)
     # Columns in their published order: the models, 3x realized price, the averages.
@@ -888,7 +892,7 @@ def create_relative_value_rank_changes(report_data, report_date):
     return result
 
 
-def create_asset_valuation_table(report_data, report_date=None):
+def create_asset_valuation_table(report_data, report_date=None, *, observation_dates=None):
     """Bitcoin's price at each reference asset's cap, sorted largest first."""
     assets = asset_valuation_definitions()
 
@@ -913,12 +917,24 @@ def create_asset_valuation_table(report_data, report_date=None):
         else:
             percent_move = np.nan
 
+        observation = (observation_dates or {}).get(asset.get("market_cap"))
+        stock = asset.get("market_cap", "").endswith("_market_cap")
+        coverage = ("unavailable" if pd.isna(market_cap_value) else "dated close"
+                    if pd.notna(observation) or not stock else "available")
+        if "market_cap_usd" in asset:
+            coverage = "fixed reference"
+        elif not stock and asset["name"] != "Bitcoin":
+            coverage = "estimated supply"
+        elif pd.notna(observation) and pd.Timestamp(observation) < latest_data.name and coverage == "dated close":
+            coverage = "carried close"
         valuation_data.append(
             {
                 "Asset": asset["name"],
                 "Market Cap (USD)": market_cap_value,
                 "BTC Price at Market Cap": btc_price_at_market_cap,
                 "Move Needed (%)": percent_move,
+                "Coverage": coverage,
+                "Stock Close Date": pd.Timestamp(observation).date().isoformat() if pd.notna(observation) else "",
             }
         )
 

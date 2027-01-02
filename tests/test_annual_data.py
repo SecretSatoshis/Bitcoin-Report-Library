@@ -7,6 +7,7 @@ import pandas as pd
 import requests
 
 import annual_data
+import http_policy
 
 REPORT_DATE = pd.Timestamp("2026-09-30")
 
@@ -79,7 +80,7 @@ class AnnualReferenceTests(unittest.TestCase):
         fred_ok = requests.Response()
         fred_ok.status_code, fred_ok._content = 200, b"observation_date,MEHOINUSA646N\n2024-01-01,80000\n"
         with patch.object(annual_data.requests, "get", side_effect=[busy, fred_ok]) as get_mock, \
-             patch.object(annual_data.time, "sleep") as sleep_mock:
+             patch.object(http_policy.time, "sleep") as sleep_mock:
             df = annual_data._fred_median_income()
         self.assertEqual(len(df), 1)
         self.assertEqual(get_mock.call_count, 2)
@@ -89,7 +90,7 @@ class AnnualReferenceTests(unittest.TestCase):
         wb_ok.status_code, wb_ok._content = 200, b'[{"pages": 1}, [{"date": "2024", "value": 8000000000}]]'
         with patch.object(
             annual_data.requests, "get", side_effect=[requests.ConnectionError("reset"), wb_ok]
-        ), patch.object(annual_data.time, "sleep") as sleep_mock:
+        ), patch.object(http_policy.time, "sleep") as sleep_mock:
             wb = annual_data._world_bank("SP.POP.TOTL")
         self.assertEqual(len(wb), 1)
         sleep_mock.assert_called_once_with(1.0)

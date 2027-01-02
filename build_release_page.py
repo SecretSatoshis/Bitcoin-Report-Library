@@ -54,14 +54,24 @@ def describe(path: Path, cutoff: str | None = None) -> dict:
     with opener(path, "rt", encoding="utf-8", errors="replace", newline="") as handle:
         reader = csv.reader(handle)
         header = next(reader, [])
+        year_column = {"annual_reference_data.csv": "year", "price_outlook.csv": "outlook_year"}.get(path.name)
+        if year_column:
+            indices = [header.index(year_column)]
+        elif "observation_date" in header:
+            indices = [header.index("observation_date")]
+        else:
+            fields = {"date", "report date", "current date", "baseline date", "start date", "trade_date", "as_of"}
+            indices = [i for i, field in enumerate(header) if field.casefold() in fields]
         for row in reader:
             rows += 1
-            # Dates can sit in any column (roi_table.csv's is third), so check every cell.
-            for cell in row:
-                value = cell.strip()
-                if len(value) != 10 or not DATE.fullmatch(value):
+            for i in indices:
+                if i >= len(row):
                     continue
-                if cutoff is not None and value > cutoff:
+                value = row[i].strip()
+                if year_column:
+                    if not (len(value) == 4 and value.isdigit()):
+                        continue
+                elif not DATE.fullmatch(value) or (cutoff is not None and value > cutoff):
                     continue
                 if first is None or value < first:
                     first = value
@@ -70,7 +80,8 @@ def describe(path: Path, cutoff: str | None = None) -> dict:
     stem = path.name.removesuffix(".gz").removesuffix(".csv")
     return {
         "name": path.name,
-        "label": stem.replace("_", " ").strip().capitalize(),
+        "label": stem.replace("_", " ").strip().capitalize()
+                 + (" (outlook year)" if year_column == "outlook_year" else " (observation years)" if year_column else ""),
         "format": "application/gzip" if is_gzip(path) else "text/csv",
         "columns": len(header),
         "rows": rows,

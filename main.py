@@ -14,6 +14,9 @@ if __name__ != "__main__":
     )
 
 import argparse
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
@@ -22,13 +25,15 @@ import agent21_examples
 import annual_data
 import cycles
 import etf
+from etf.history import changed as history_changed
 import freshness
 import metrics
 import report_tables
 import sources
 from candle_data import CANDLE_FILES, build_candle_tables, write_candle_tables
 from publication import format_float, round_for_publication
-from release_manifest import write_release_manifest
+from release_manifest import install_release, write_release_manifest
+from validate_outputs import validate_outputs
 from data_definitions import (
     CAGR_COLUMNS,
     CHANGE_COLUMNS,
@@ -85,6 +90,10 @@ with ThreadPoolExecutor(max_workers=4) as _executor:
     annual_reference = _annual_future.result()
     etf_files, etf_health = _etf_future.result()
 
+if not set(etf.ETF_FILES).issubset(etf_files):
+    raise RuntimeError("ETF history could not be verified. Retaining the previous release.")
+cap_dates = {col: data.loc[:report_date, col].last_valid_index()
+             for col in data if col.endswith("_market_cap")}
 freshness.warn_on_stale_market_data(data, report_date)
 # Correlations need each asset's real trading days, so capture them before the fill.
 correlation_input = metrics.observed_market_values(data, report_tables.CORRELATION_COLUMNS)
@@ -152,7 +161,7 @@ tables = {
         correlation_matrices, report_date
     ),
     "relative_value_comparison.csv": report_tables.create_asset_valuation_table(
-        report_data, report_date
+        report_data, report_date, observation_dates=cap_dates
     ),
     report_tables.RELATIVE_RANK_FILE: report_tables.create_relative_value_rank_changes(
         report_data, report_date
@@ -193,22 +202,32 @@ examples = agent21_examples.build_agent21_examples(
 # --- Write the release ---
 # Nothing is written until every table has built, so a failed run leaves csv/ untouched.
 
-for filename, table in tables.items():
-    table.to_csv(f"csv/{filename}", index=False, float_format=format_float)
-for filename, table in indexed_tables.items():
-    table.to_csv(f"csv/{filename}", float_format=format_float)
-report_data.to_csv(
-    "csv/master_metrics_data.csv.gz", compression="gzip", float_format=format_float
-)
-write_candle_tables(candle_tables)
-# Beside the release, not in its manifest: a view of released values for one page and ETF health.
-agent21_examples.write_agent21_examples(examples)
-etf.write_etf_health(etf_health)
-
-# Consumers verify files against the manifest before using them.
-write_release_manifest(
-    "csv",
-    report_date,
-    [*tables, *indexed_tables, "master_metrics_data.csv.gz", *candle_tables],
-    model_parameters,
-)
+target = Path("csv")
+with TemporaryDirectory(dir=target.parent, prefix=".release-stage-") as temp:
+    stage = Path(temp) / "csv"
+    stage.mkdir()
+    for filename, table in tables.items():
+        table.to_csv(stage / filename, index=False, float_format=format_float)
+    for filename, table in indexed_tables.items():
+        table.to_csv(stage / filename, float_format=format_float)
+    report_data.to_csv(stage / "master_metrics_data.csv.gz",
+                       compression={"method": "gzip", "mtime": 0}, float_format=format_float)
+    write_candle_tables(candle_tables, stage)
+    agent21_examples.write_agent21_examples(examples, stage)
+    etf.write_etf_health(etf_health, stage)
+    write_release_manifest(
+        stage, report_date, [*tables, *indexed_tables, "master_metrics_data.csv.gz", *candle_tables],
+        model_parameters, paired_returns={str(n): frame.attrs["paired_returns"] for n, frame in correlation_matrices.items()},
+    )
+    errors = validate_outputs(stage, report_date, require_release_manifest=True)
+    if errors:
+        raise RuntimeError("Invalid release: " + " | ".join(errors))
+    # Apply the same key, balance and flow protections on full and same-day runs.
+    previous = Path(os.environ.get("PREVIOUS_RELEASE_DIR", target))
+    if previous.is_dir():
+        history_changed(previous, stage, etf_files)
+    # Do not discard user files in a local working checkout.
+    unmanaged = [p.name for p in target.glob("*") if not (stage / p.name).exists()]
+    if unmanaged:
+        raise RuntimeError(f"Refusing to remove existing files without replacements: {unmanaged}")
+    install_release(stage, target)

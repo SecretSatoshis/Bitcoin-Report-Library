@@ -624,7 +624,7 @@ def observed_market_values(data: pd.DataFrame, columns: list) -> pd.DataFrame:
     return frame
 
 
-def _paired_return_correlation(first, second, as_of, period):
+def _paired_return_correlation(first, second, as_of, period, *, samples=None):
     """Pearson return correlation, measured between the two series' shared observations.
 
     A Friday-to-Monday equity return is paired with BTC's Friday-to-Monday return. NaN
@@ -638,12 +638,21 @@ def _paired_return_correlation(first, second, as_of, period):
     if pair.index[0] > window_start or pair.index[-1] < stale_before:
         return np.nan
 
+    # Require a close near the boundary and reject returns spanning a long data outage.
+    prior = pair.index[pair.index <= window_start][-1]
+    pair = pair.loc[prior:]
+    if (window_start - prior).days > MARKET_DATA_MAX_FFILL_DAYS:
+        return np.nan
+    if (pair.index.to_series().diff().dt.days > MARKET_DATA_MAX_FFILL_DAYS + 1).any():
+        return np.nan
     returns = (
         pair.pct_change(fill_method=None)
         .replace([np.inf, -np.inf], np.nan)
         .loc[lambda frame: frame.index > window_start]
         .dropna()
     )
+    if samples is not None:
+        samples[first.name][second.name] = samples[second.name][first.name] = len(returns)
     if len(returns) < MIN_CORRELATION_RETURNS or returns.nunique().lt(2).any():
         return np.nan
     return returns.iloc[:, 0].corr(returns.iloc[:, 1])
@@ -663,9 +672,12 @@ def create_correlation_matrix_data(report_date, columns, correlations_data, peri
         pd.to_numeric, errors="coerce"
     ).sort_index()
     matrix = pd.DataFrame(np.nan, index=columns, columns=columns)
+    samples = {name: dict.fromkeys(columns, 0) for name in columns}
+    prices = prices.loc[as_of - pd.Timedelta(days=period + MARKET_DATA_MAX_FFILL_DAYS):as_of]
     for i, left in enumerate(columns):
         for right in columns[i:]:
-            value = _paired_return_correlation(prices[left], prices[right], as_of, period)
+            value = _paired_return_correlation(prices[left], prices[right], as_of, period, samples=samples)
             matrix.loc[left, right] = matrix.loc[right, left] = value
+    matrix.attrs["paired_returns"] = samples
     return matrix
 

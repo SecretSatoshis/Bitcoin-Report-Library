@@ -128,7 +128,7 @@ def compute_cycle_lows(data: pd.DataFrame) -> pd.DataFrame:
     df = df.sort_index()
 
     if df.empty:
-        return pd.DataFrame(columns=["days_since_cycle_low", "index_value", "Cycle"])
+        return pd.DataFrame(columns=["days_since_cycle_low", "index_value", "Cycle", "observation_date"])
 
     cycle_periods = _build_period_bounds(
         BITCOIN_CYCLE_LOW_DATES,
@@ -137,39 +137,33 @@ def compute_cycle_lows(data: pd.DataFrame) -> pd.DataFrame:
     )
 
     out = []
+    anchors = []
     search = pd.Timedelta(days=PEAK_SEARCH_DAYS)
+    prices = df.price_close.where(df.price_close.gt(0)).dropna()
     for cycle_name, start_dt, end_dt in cycle_periods:
         window_end = min(start_dt + search, end_dt - pd.Timedelta(days=1))
-        nearby = df["price_close"].loc[start_dt - search : window_end].dropna()
-        nearby = nearby[nearby > 0]
+        nearby = prices.loc[start_dt - search:window_end]
+        if nearby.empty:
+            nearby = prices.loc[start_dt:end_dt - pd.Timedelta(days=1)]
         if not nearby.empty:
-            low_date = nearby.idxmin()
-            low_px = float(nearby.loc[low_date])
-            period = df.loc[(df.index >= low_date) & (df.index < end_dt)].copy()
-        else:
-            period = df.loc[(df.index >= start_dt) & (df.index < end_dt)].copy()
-            if period.empty:
-                continue
-            valid_prices = period["price_close"].dropna()
-            valid_prices = valid_prices[valid_prices > 0]
-            if valid_prices.empty:
-                continue
-            # Fallback when listed date predates available price history (e.g. Cycle 1).
-            low_date = valid_prices.idxmin()
-            low_px = float(valid_prices.loc[low_date])
-            period = period.loc[period.index >= low_date].copy()
+            anchor = nearby.idxmin()
+            if anchors and anchor <= anchors[-1][1]:
+                raise ValueError("Cycle low dates must increase")
+            anchors.append((cycle_name, anchor))
 
-        if period.empty:
-            continue
-
+    for i, (cycle_name, low_date) in enumerate(anchors):
+        end_dt = anchors[i + 1][1] if i + 1 < len(anchors) else df.index.max() + pd.Timedelta(days=1)
+        period = df.loc[(df.index >= low_date) & (df.index < end_dt)].copy()
+        low_px = float(prices.at[low_date])
+        period["observation_date"] = period.index
         period["days_since_cycle_low"] = (period.index - low_date).days
         period["index_value"] = period["price_close"] / low_px
         period["Cycle"] = cycle_name
 
-        out.append(period[["days_since_cycle_low", "index_value", "Cycle"]])
+        out.append(period[["days_since_cycle_low", "index_value", "Cycle", "observation_date"]])
 
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame(
-        columns=["days_since_cycle_low", "index_value", "Cycle"]
+        columns=["days_since_cycle_low", "index_value", "Cycle", "observation_date"]
     )
 
 

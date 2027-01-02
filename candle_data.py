@@ -79,7 +79,7 @@ def write_candle_tables(tables, output_dir='csv'):
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     for filename, frame in tables.items():
-        frame.to_csv(output / filename, index=filename != CANDLE_FILES[0], compression='gzip',
+        frame.to_csv(output / filename, index=filename != CANDLE_FILES[0], compression={'method': 'gzip', 'mtime': 0},
                      date_format='%Y-%m-%d', float_format=format_float)
 
 

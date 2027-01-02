@@ -13,6 +13,8 @@ import { execFileSync } from "node:child_process";
 import { loadVerified, prepareData, hash, root } from "../scripts/prepare-data";
 import {
   createDashboard,
+  buildRegimeSummary,
+  readEtfSummary,
   outlookCases,
   seasonalPayload,
   parseCSV,
@@ -560,4 +562,31 @@ test("D2.2/D2.4 upgrades: NUPL label, regime summary, Dataset JSON-LD, lazy seas
   assert.equal(incomplete.etf!.funds[0].flow7dUsd, null);
   withEtf["etf_totals_daily.csv"][1].total_flow_usd = "";
   assert.equal(createDashboard(withEtf, release, colors, events).etf!.flow7dUsd, null);
+});
+
+test("only a strictly higher close sets a record", () => {
+  const describe = (...prices: number[]) => buildRegimeSummary({
+    dateLabel: "Jan 1", modelRows: prices.map((price) => ({"BTC Price": String(price)})),
+    supplyInProfit: null, sentiment: "", valuation: "", nupl7d: null, etf: null,
+  })[0];
+  assert.doesNotMatch(describe(100_000), /new daily/);
+  assert.match(describe(100_000, 99_960), /less than 0.1% below/);
+  assert.match(describe(100_000, 100_000), /matching/);
+  assert.match(describe(100_000, 100_001), /new daily/);
+});
+
+test("ETF windows preserve source, flag staleness and never bridge absent sessions", () => {
+  const sessions = ["2026-12-29", "2026-12-30", "2026-12-31"];
+  const rows = sessions.map((date, i) => ({ date, total_btc:"1", total_flow_btc:"1", total_flow_usd:"2",
+    flow_status: i ? "complete" : "provisional" }));
+  const daily = sessions.map((date) => ({ date, fund:"BTCW", btc_held:"1", btc_source:"estimated from issuer flows",
+    flow_source:"estimated", flow_basis:"WisdomTree reported flow", flow_usd:"2", flow_btc:"1" }));
+  const t = { "etf_totals_daily.csv": rows, "etf_daily.csv": daily };
+  const summary = readEtfSummary(t, null, sessions)!;
+  assert.equal(summary.quality7d, "provisional");
+  assert.equal(summary.funds[0].flowSource7d, "WisdomTree reported flow");
+  assert.equal(summary.flow7dUsd, 6);
+  assert.equal(readEtfSummary(t, null, [...sessions, "2027-01-04"])!.delayed, true);
+  rows.splice(1, 1);
+  assert.equal(readEtfSummary(t, null, sessions)!.flow7dUsd, null);
 });

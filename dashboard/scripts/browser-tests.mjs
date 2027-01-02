@@ -351,12 +351,18 @@ try {
     await element.scrollIntoViewIfNeeded();
     const target = await frame.evaluate(() => {
       const a = SecretSatoshisChart, p = a.payload;
-      const current = p.x.indexOf(a.readingPoint);
-      const targetIndex = p.axisKind === "days" && current <= 1
-        ? Math.min(p.x.length - 1, 5)
-        : Math.max(1, Math.floor(current * (p.axisKind === "days" ? 0.5 : 0.97)));
-      const time = p.x[targetIndex];
-      return {time, x: a.view.charts[0].timeScale().timeToCoordinate(time), y: 120};
+      // A fixed percentile of the full calendar can be well outside the
+      // visible range after zooming or on the first trading day of the year.
+      const scale = a.view.charts[0].timeScale();
+      const middle = scale.width() / 2;
+      const plotted = a.view.entries.flatMap((entry) => entry.parts.flatMap((part) => part.api.data()));
+      const point = plotted
+        .filter(({time}) => time !== p.readingPoint)
+        .map(({time}) => ({time, x: scale.timeToCoordinate(time)}))
+        .filter(({x}) => x !== null && x > 12 && x < scale.width() - 12)
+        .sort((left, right) => Math.abs(left.x - middle) - Math.abs(right.x - middle))[0];
+      if (!point) throw new Error(p.id + " has no visible historical point to hover");
+      return {...point, y: 120};
     });
     await frame.locator(".chart-pane").hover({position: {x: target.x, y: target.y}});
     await frame.waitForFunction(() => SecretSatoshisChart.readingPoint !== SecretSatoshisChart.payload.readingPoint, null, {timeout: 5000});
@@ -530,7 +536,8 @@ try {
     assert.equal(await relative.locator(`[data-rank-period="${period}"]:visible`).count(), data.relative.length);
     const chips = await relative.locator(`[data-rank-period="${period}"]`).allTextContents();
     assert.deepEqual(chips, data.relative.map((row) => {
-      const change = data.relativeRankChanges?.[period][row.Asset]?.change ?? null;
+      const comparison = data.relativeRankChanges?.[period][row.Asset];
+      const change = comparison?.comparableChange ?? comparison?.change ?? null;
       return change === null ? "N/A" : change === 0 ? "—" : `${change > 0 ? "↑" : "↓"} ${Math.abs(change)}`;
     }));
     assert.deepEqual(await relative.locator("tbody tr").evaluateAll((rows) => rows.map((row) =>

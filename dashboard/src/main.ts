@@ -1,4 +1,5 @@
 import type { ChartPayload } from "./data";
+import { chartLoader } from "./chart-loader";
 const toggle = document.querySelector<HTMLButtonElement>("#nav-toggle")!;
 const nav = document.querySelector<HTMLElement>("#site-links")!;
 function closeMenu() {
@@ -143,25 +144,18 @@ const sections = new IntersectionObserver(
 document
   .querySelectorAll(".dashboard-section")
   .forEach((section) => sections.observe(section));
-const payloads = new Map<string, Promise<ChartPayload>>();
-function loadPayload(frame: HTMLIFrameElement): Promise<ChartPayload> {
-  const id = frame.dataset.chartFrame!;
-  if (!payloads.has(id))
-    payloads.set(
-      id,
-      fetch(frame.dataset.chartSrc!, { cache: "no-cache" }).then((response) => {
-        if (!response.ok) throw new Error(`chart data returned ${response.status}`);
-        return response.json() as Promise<ChartPayload>;
-      }),
-    );
-  return payloads.get(id)!;
-}
+const loadPayload = chartLoader();
+const release = document.querySelector<HTMLElement>("[data-dashboard-date]")!.dataset;
 const frames = [
   ...document.querySelectorAll<HTMLIFrameElement>("[data-chart-frame]"),
 ];
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
-function fail(id: string, message: string) {
+function clearDeadline(id: string) {
   clearTimeout(timers.get(id));
+  timers.delete(id);
+}
+function fail(id: string, message: string) {
+  clearDeadline(id);
   const error = document.querySelector<HTMLElement>(
     `[data-chart-error="${id}"]`,
   )!;
@@ -169,16 +163,26 @@ function fail(id: string, message: string) {
   error.textContent = `Chart unavailable: ${message}`;
   if (id === "dashboard-price-outlook")
     error.setAttribute("data-price-outlook-error", "");
-  document
-    .querySelector(`[data-chart-frame="${id}"]`)
-    ?.setAttribute("data-chart-ready", "failed");
+  const frame = frames.find((item) => item.dataset.chartFrame === id);
+  if (!frame) return;
+  frame.dataset.chartReady = "failed";
+  const retry = document.createElement("button");
+  retry.textContent = "Retry chart";
+  retry.onclick = () => {
+    error.hidden = true;
+    frame.dataset.chartReady = "loading";
+    // Reload the iframe to reset the one-shot renderer bridge as well as the data.
+    frame.src = frame.src;
+    timers.set(id, setTimeout(() => fail(id, "Frame load timed out"), 30_000));
+  };
+  error.append(" ", retry);
 }
 async function initialize(frame: HTMLIFrameElement) {
   const id = frame.dataset.chartFrame!;
   let payload: ChartPayload;
   try {
-    payload = await loadPayload(frame);
-    if (payload.id !== id) throw new Error("chart data belongs to another chart");
+    clearDeadline(id);
+    payload = await loadPayload(id, frame.dataset.chartSrc!, release.dashboardDate!, release.revision);
   } catch (error) {
     fail(id, (error as Error).message);
     return;
@@ -213,7 +217,8 @@ window.addEventListener("message", (event) => {
     )
       fail(message.id, "Report date mismatch");
     else {
-      clearTimeout(timers.get(message.id));
+      clearDeadline(message.id);
+      document.querySelector<HTMLElement>(`[data-chart-error="${message.id}"]`)!.hidden = true;
       frame.dataset.chartReady = "true";
     }
   }
@@ -249,9 +254,22 @@ function isFrameReady(frame: HTMLIFrameElement): boolean {
     return false;
   }
 }
+// A lazy iframe may never be requested until it enters the viewport.
+const waitingForFrame = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const frame = entry.target as HTMLIFrameElement;
+    waitingForFrame.unobserve(frame);
+    if (isFrameReady(frame)) continue;
+    const id = frame.dataset.chartFrame!;
+    if (!timers.has(id))
+      timers.set(id, setTimeout(() => fail(id, "Frame load timed out"), 30_000));
+  }
+});
 frames.forEach((frame) => {
   frame.addEventListener("load", () => {
     if (isFrameReady(frame)) initialize(frame);
   });
   if (isFrameReady(frame)) initialize(frame);
+  else waitingForFrame.observe(frame);
 });
